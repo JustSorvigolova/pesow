@@ -6,40 +6,35 @@
 <title>Песни .show</title>
 <meta name="claude:search" content="Сайт для телефона, который работает с песнями в формате .show из FreeShow. В нём список песен с поиском, правка слов и перевода блоками, вставка текста с разбором на куплеты, списки песен со ссылкой, импорт и экспорт файлов .show и .project. Светлая и тёмная тема. Песенник, song library.">
 <meta name="description" content="Песни в формате .show из FreeShow: список, правка слов, списки, импорт и экспорт.">
-<meta name="theme-color" content="#FBFCFA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121A18" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF">
+<script data-early>try{var t=localStorage.getItem('pesni-show:theme');document.documentElement.setAttribute('data-theme',t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');}catch(e){}</script>
 <meta name="format-detection" content="telephone=no">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B6E5F'/%3E%3Cpath d='M26 44V20l20-4v24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21' cy='44' r='5' fill='%23fff'/%3E%3Ccircle cx='41' cy='40' r='5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232B4BDB'/%3E%3Cpath d='M26 44V20l20-4v24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21' cy='44' r='5' fill='%23fff'/%3E%3Ccircle cx='41' cy='40' r='5' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,500&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --page:#E8ECEA; --surface:#FBFCFA; --raised:#FFFFFF; --ink:#14201D; --muted:#586661; --line:#D9E0DC;
-  --a-l:#0B6E5F; --a-d:#58D3B8; --soft-l:#D9EEE8; --soft-d:#17362F;
-  --accent:var(--a-l); --on-accent:#FFFFFF; --accent-soft:var(--soft-l); --danger:#B3261E; --danger-soft:#F9E3E1;
-  --warn:#8A5A00; --warn-soft:#FBEED2; --frame:#14201D; --scrim:rgba(12,20,18,.42);
+  color-scheme:light;
+  --page:#E9ECF4; --surface:#FFFFFF; --raised:#F4F6FB; --ink:#151A2D; --muted:#5A627C; --line:#E0E4EF;
+  --a-l:#2B4BDB; --a-d:#A3B6FF; --soft-l:#E5EAFD; --soft-d:#26315C;
+  --accent:var(--a-l); --on-accent:#FFFFFF; --accent-soft:var(--soft-l); --danger:#C0263A; --danger-soft:#FBE4E7;
+  --warn:#7D5200; --warn-soft:#FCEFCF; --scrim:rgba(14,18,36,.46);
+  --screen:#0B0E1A; --screen-line:transparent; --screen-ink:#FFFFFF; --screen-tr:#B4BDD8;
   --ui:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --lyric:"Literata",Georgia,"Times New Roman",serif;
+  --lyric:var(--ui);
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    color-scheme:dark;
-    --page:#0B100F; --surface:#121A18; --raised:#1A2422; --ink:#E6EEEA; --muted:#9BABA5;
-    --line:#283431; --accent:var(--a-d); --on-accent:#0B1210; --accent-soft:var(--soft-d); --danger:#FF8A80; --danger-soft:#3A1A18;
-    --warn:#F0C15A; --warn-soft:#3A2D10; --frame:#2B3835; --scrim:rgba(0,0,0,.55);
-  }
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --page:#0B100F; --surface:#121A18; --raised:#1A2422; --ink:#E6EEEA; --muted:#9BABA5;
-  --line:#283431; --accent:var(--a-d); --on-accent:#0B1210; --accent-soft:var(--soft-d); --danger:#FF8A80; --danger-soft:#3A1A18;
-  --warn:#F0C15A; --warn-soft:#3A2D10; --frame:#2B3835; --scrim:rgba(0,0,0,.55);
+  --page:#080A12; --surface:#111522; --raised:#1B2032; --ink:#EDF0FA; --muted:#9DA6C2; --line:#282F47;
+  --accent:var(--a-d); --on-accent:#0D1433; --accent-soft:var(--soft-d); --danger:#FF909C; --danger-soft:#43202A;
+  --warn:#F3C767; --warn-soft:#3B2F14; --scrim:rgba(2,4,12,.66);
+  --screen:#05070E; --screen-line:#282F47;
 }
-:root[data-accent="indigo"]{--a-l:#3847C7; --a-d:#A6B0FF; --soft-l:#E1E4FA; --soft-d:#232A52}
-:root[data-accent="plum"]{--a-l:#86379F; --a-d:#DDA6F0; --soft-l:#F1E1F6; --soft-d:#3A2244}
-:root[data-accent="amber"]{--a-l:#8F5200; --a-d:#F2BC5C; --soft-l:#F6E8CE; --soft-d:#3B2D12}
+:root[data-accent="plum"]{--a-l:#8A35A8; --a-d:#E0AEF3; --soft-l:#F4E5F9; --soft-d:#432850}
+:root[data-accent="amber"]{--a-l:#935200; --a-d:#F5C26B; --soft-l:#FBECD2; --soft-d:#45351A}
+:root[data-accent="graphite"]{--a-l:#2A3149; --a-d:#DCE2F5; --soft-l:#E6E9F2; --soft-d:#30374F}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{overflow:hidden;background:var(--page);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
@@ -54,7 +49,7 @@ h1,h2,h3{text-wrap:balance}
 #app{position:absolute;inset:0;display:flex;flex-direction:column;min-height:0;container-type:inline-size}
 .bar{flex:none;display:flex;align-items:center;gap:4px;min-height:56px;padding:6px 8px 6px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
 .bar.back{padding-left:6px}
-.bar h2{flex:1;min-width:0;margin:0;font-size:19px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar h2{flex:1;min-width:0;margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar h2 small{font-weight:400;color:var(--muted);font-size:14px;margin-left:6px;font-variant-numeric:tabular-nums}
 .ib{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;background:none;border-radius:50%}
 .ib:hover{background:var(--accent-soft)}
@@ -62,16 +57,19 @@ h1,h2,h3{text-wrap:balance}
 .tbtn{flex:none;min-height:44px;padding:0 12px;border:0;background:none;color:var(--accent);font-weight:600;border-radius:10px}
 .body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .tools{padding:12px 16px 8px;display:grid;gap:10px;position:sticky;top:0;background:var(--surface);z-index:1}
-.search{display:flex;align-items:center;gap:8px;height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--raised)}
+.search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border:1px solid transparent;border-radius:14px;background:var(--raised)}
 .search svg{width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;flex:none}
 .search input{flex:1;min-width:0;border:0;background:none;outline:0;height:44px;font-size:16px}
 .search:focus-within{border-color:var(--accent)}
 .seg{display:flex;gap:6px}
 .seg button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:none;font-size:14px}
-.seg button[aria-pressed="true"]{background:var(--accent-soft);border-color:transparent;color:var(--ink);font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:600}
 .rows{padding:0 0 96px}
-.row{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 16px;min-height:64px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.row{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;border:0;background:none;padding:11px 16px;min-height:62px;position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .row:hover{background:var(--raised)}
+.row::after{content:"";position:absolute;left:16px;right:16px;bottom:0;height:1px;background:var(--line)}
+.row:last-child::after,.row:has(+ .let)::after{display:none}
+.let{margin:0;padding:18px 16px 4px;font-size:15px;font-weight:700;color:var(--accent)}
 .row-main{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
 .row-t{font-weight:600;font-size:16.5px;overflow-wrap:anywhere}
 .row-s{font-size:13.5px;color:var(--muted)}
@@ -84,7 +82,8 @@ h1,h2,h3{text-wrap:balance}
 .row[aria-pressed="true"] .cb{background:var(--accent);border-color:var(--accent)}
 .row[aria-pressed="true"] .cb svg{opacity:1}
 .none{padding:40px 24px;text-align:center;color:var(--muted)}
-.fab{position:absolute;right:16px;bottom:18px;display:inline-flex;align-items:center;gap:8px;height:54px;padding:0 20px 0 16px;border:0;border-radius:18px;background:var(--accent);color:var(--on-accent);font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.fab{position:absolute;right:16px;bottom:18px;display:inline-flex;align-items:center;gap:8px;height:54px;padding:0 20px 0 16px;border:0;border-radius:18px;background:var(--accent);color:var(--on-accent);font-weight:600;box-shadow:0 8px 22px -6px var(--accent)}
+[data-theme="dark"] .fab{box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .fab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .selbar{flex:none;display:flex;gap:10px;padding:10px 16px 14px;border-top:1px solid var(--line);background:var(--surface)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid transparent;font-weight:600;font-size:15.5px;background:var(--accent-soft);color:var(--ink)}
@@ -100,8 +99,8 @@ h1,h2,h3{text-wrap:balance}
 .bigtext{width:100%;min-height:230px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--raised);font:17px/1.5 var(--lyric);resize:vertical}
 .bigtext:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .blks{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.blk{border:1px solid var(--line);border-left:4px solid var(--g,#6B7772);border-radius:10px;background:var(--surface);padding:8px 10px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
-.blk.cont{margin-left:16px;border-left-style:dashed}
+.blk{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:8px 10px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.blk.cont{margin-left:16px}
 .blk-top{display:flex;align-items:center;gap:8px;min-height:36px}
 .blk-name{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px}
 .blk-top .ib{width:40px;height:40px;margin:-4px -6px -4px 0;color:var(--muted)}
@@ -111,7 +110,7 @@ h1,h2,h3{text-wrap:balance}
 .gchip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
 .blk-text{width:100%;min-height:58px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--raised);font:17px/1.45 var(--lyric);resize:none}
 .blk-text:focus,.blk-tr:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
-.blk-tr{width:100%;min-height:52px;padding:8px 10px;border:1px dashed var(--muted);border-radius:8px;background:var(--surface);font:italic 16px/1.45 var(--lyric);color:var(--ink);resize:none}
+.blk-tr{width:100%;min-height:52px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font:16px/1.45 var(--lyric);color:var(--ink);resize:none}
 .trrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
 .trrow select{flex:1;min-width:120px;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--raised);font-size:16px}
 .trrow .btn{min-height:42px;padding:0 14px;font-size:14.5px}
@@ -130,16 +129,19 @@ h1,h2,h3{text-wrap:balance}
 .btn[disabled]{opacity:.45;cursor:default}
 
 .tabs{flex:none;display:flex;border-top:1px solid var(--line);background:var(--surface)}
-.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;padding:8px 4px 10px;border:0;background:none;font-size:12.5px;color:var(--muted)}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:60px;padding:6px 4px 8px;border:0;background:none;font-size:12.5px;color:var(--muted)}
 .tabs button[aria-current="page"]{color:var(--accent);font-weight:600}
+.tabs button svg{box-sizing:content-box;padding:3px 16px;border-radius:15px}
+.tabs button[aria-current="page"] svg{background:var(--accent-soft)}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.fab.up{bottom:76px}
+.fab.up{bottom:78px}
 .setbox{padding:12px 16px 6px;display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
 .setname{width:100%;min-height:48px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--raised);font-size:20px;font-weight:700}
 .setname:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .num{flex:none;width:22px;padding-top:2px;color:var(--muted);font-variant-numeric:tabular-nums;font-size:14px;text-align:right}
 .rowwrap{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
-.rowwrap .row{border-bottom:0;flex:1;min-width:0}
+.rowwrap .row{flex:1;min-width:0}
+.rowwrap .row::after{display:none}
 .rowwrap .ib{align-self:center;width:40px}
 .pad{padding:12px 16px 24px}
 .linkbox{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--raised);font:14px/1.4 var(--mono);overflow-wrap:anywhere}
@@ -171,25 +173,27 @@ h1,h2,h3{text-wrap:balance}
 
 /* песня */
 .song{padding:18px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
-.song h3{margin:0;font-size:24px;line-height:1.2;overflow-wrap:anywhere}
+.song h3{margin:0;font-size:28px;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}
 .sub{margin:4px 0 0;color:var(--muted);font-size:14.5px}
 .meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--raised)}
 .meta div{min-width:0}
 .meta dt{font-size:12px;color:var(--muted)}
 .meta dd{margin:0;font-size:15px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.cap{margin:0 0 8px;font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.cap{margin:0 0 8px;font-size:15px;font-weight:600}
 .order{display:flex;flex-wrap:wrap;gap:6px}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border-radius:16px;border:1px solid var(--line);background:var(--raised);font-size:13.5px}
 .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--g,#6B7772)}
 button.chip{min-height:40px}
 button.chip b{font-weight:400;color:var(--muted);font-size:16px;line-height:1}
 button.chip.add{border-style:dashed;background:none}
-.part{border-left:4px solid var(--g,#6B7772);padding:2px 0 2px 14px;display:grid;gap:8px}
-.part h4{margin:0;font-size:13.5px;font-weight:600}
-.slide{margin:0;font-family:var(--lyric);font-size:18px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.sl{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
-.sl + .sl{padding-top:8px;border-top:1px dashed var(--line)}
-.slide.tr{font-size:15.5px;line-height:1.45;color:var(--muted);font-style:italic}
+.part{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.part h4{margin:0;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+/* слайд так, как его видит зал */
+.sls{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+@container (min-width:600px){.sls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sl{display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:132px;padding:18px 16px;border-radius:10px;background:var(--screen);box-shadow:inset 0 0 0 1px var(--screen-line);color:var(--screen-ink);text-align:center}
+.slide{margin:0;font-size:19px;font-weight:600;line-height:1.36;white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:balance}
+.slide.tr{font-size:15px;font-weight:400;line-height:1.4;color:var(--screen-tr)}
 .filefoot{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 
 /* правка */
@@ -207,7 +211,7 @@ button.chip.add{border-style:dashed;background:none}
 .phead select{flex:1;min-width:0;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--raised);font-weight:600;font-size:15px}
 .phead .ib{width:40px;height:44px}
 .hint{margin:0;font-size:13.5px;color:var(--muted)}
-.parts{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.parts{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 
 /* окна снизу */
 .scrim{position:absolute;inset:0;background:var(--scrim);border:0;padding:0;z-index:5}
@@ -272,7 +276,7 @@ legend{padding:0;margin-bottom:8px;font-size:13px;color:var(--muted)}
 .tabs{padding-bottom:env(safe-area-inset-bottom)}
 .selbar{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 .sh-f{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
-.fab.up{bottom:calc(76px + env(safe-area-inset-bottom))}
+.fab.up{bottom:calc(78px + env(safe-area-inset-bottom))}
 #toast{bottom:calc(144px + env(safe-area-inset-bottom))}
 #toast span{max-width:100%}
 /* ---------- добавлено для сайта ---------- */
@@ -285,17 +289,18 @@ legend{padding:0;margin-bottom:8px;font-size:13px;color:var(--muted)}
 .loading{padding:48px 24px;text-align:center;color:var(--muted)}
 /* ---------- вход по коду ---------- */
 .gate{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));text-align:center}
-.gate h2{margin:0;font-size:24px;line-height:1.2}
+.gate h2{margin:0;font-size:26px;line-height:1.2;letter-spacing:-.015em}
+.gate .ib{position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px}
 .gate-i{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:18px;background:var(--accent-soft);color:var(--accent)}
 .gate-i svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .gate .hint,.kodnote{min-height:20px;text-align:center}
 .dots{display:flex;justify-content:center;gap:16px;padding:12px 0 14px}
-.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted)}
-.dots i.on{background:var(--accent);border-color:var(--accent)}
-.keys{display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center}
-.keys button{height:60px;border:1px solid var(--line);border-radius:18px;background:var(--raised);font-size:24px;font-weight:500;touch-action:manipulation}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--accent)}
+.keys{display:grid;grid-template-columns:repeat(3,72px);gap:14px 18px;justify-content:center}
+.keys button{height:72px;border:0;border-radius:50%;background:var(--raised);font-size:24px;font-weight:500;touch-action:manipulation}
 .keys button:active{background:var(--accent-soft)}
-.keys button.soft{border-color:transparent;background:none}
+.keys button.soft{background:none}
 .keys button[disabled]{opacity:.45;cursor:default}
 .keys svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 /* ---------- Google Диск ---------- */
@@ -303,6 +308,12 @@ legend{padding:0;margin-bottom:8px;font-size:13px;color:var(--muted)}
 .dline span{flex:1;min-width:0}
 .dline.bad{color:var(--warn);background:var(--warn-soft)}
 .dline.bad .tbtn{color:inherit;text-decoration:underline}
+/* ---------- светлая и тёмная тема ---------- */
+.ic-sun,[data-theme="dark"] .ic-moon{display:none}
+[data-theme="dark"] .ic-sun{display:inline}
+.ib .ic-sun svg,.ib .ic-moon svg{display:block}
+.seg.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.three button{min-height:42px;padding:0 6px;border-radius:12px}
 </style>
 </head>
 <body>
@@ -1156,7 +1167,7 @@ var LOCK = (function(){
    Экраны и действия. Данные и формат лежат в format.js, хранение в store.js.
    ========================================================================== */
 var MONTHS = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
-var ACCENTS = [['teal','Зелёный','#0B6E5F'],['indigo','Синий','#3847C7'],['plum','Сливовый','#86379F'],['amber','Янтарный','#8F5200']];
+var ACCENTS = [['blue','Синий','#2B4BDB'],['plum','Сливовый','#8A35A8'],['amber','Янтарный','#B06A0A'],['graphite','Графитовый','#59617A']];
 var SAMPLE_TR = 'Утро над горами\n\nКуплет 1\n[#1]\nУтро встаёт над горами,\nСвет разливается вновь.\n[#2:eng]\nMorning rises over the mountains,\nLight is pouring out again.\n\nПрипев\n[#1]\nПой, моё сердце, пой,\nПусть этот день придёт с тобой.\n[#2:eng]\nSing, my heart, sing,\nLet this day arrive with you.\n';
 var SAMPLE = 'Весенний рассвет\n\nКуплет 1\nAm        F\nТает снег на склонах гор,\nC         G\nРучьи бегут во двор.\n\nПрипев:\nВесна, весна идёт,\nИ сердце вновь поёт.\n\nКуплет 2\nПтицы вернулись домой,\nНебо звенит синевой.\n\nПрипев';
 
@@ -1184,6 +1195,8 @@ function I(n){
     note:'<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
     list:'<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17.5" r="1"/>',
     link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
+    moon:'<path d="M19.5 14.2A8 8 0 019.8 4.5a8 8 0 109.7 9.7z"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v1.8M12 19.2V21M3 12h1.8M19.2 12H21M5.6 5.6l1.3 1.3M17.1 17.1l1.3 1.3M18.4 5.6l-1.3 1.3M6.9 17.1l-1.3 1.3"/>',
     lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/>',
     paste:'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3.5h6V5M9 11h6M9 15h4"/>'
   };
@@ -1195,7 +1208,7 @@ function plural(n,a,b,c){var m = n % 100, k = n % 10;return n + ' ' + (m > 10 &&
 function safeName(t){return String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim();}
 
 /* ---------- состояние ---------- */
-var S = {screen:'list',songs:[],lists:[],q:'',sort:'name',sel:null,cur:null,curList:null,from:'list',reorder:false,accent:'teal',per:2,store:'mem',draft:null,sheet:null,dialog:null,lastExport:0,shared:null,trash:null};
+var S = {screen:'list',songs:[],lists:[],q:'',sort:'name',sel:null,cur:null,curList:null,from:'list',reorder:false,accent:'blue',per:2,store:'mem',draft:null,sheet:null,dialog:null,lastExport:0,shared:null,trash:null};
 var app = document.getElementById('app'), toastEl = document.getElementById('toast');
 var lastSheet = '', toastT = 0, lpT = 0, lpFired = false, ready = false, guard = false;
 var IN_FRAME = (function(){try{return window.top !== window.self;}catch(e){return true;}})();
@@ -1268,13 +1281,19 @@ function visible(){
 function rowsHTML(){
   var q = S.q.trim().toLowerCase(), list = visible(), sel = S.sel;
   if(!list.length) return '<p class="none">' + (S.songs.length ? 'Ничего не нашлось. Проверьте слово или сотрите поиск.' : DISK.st.on ? (DISK.st.s === 'load' ? 'Песни появятся здесь.' : DISK.st.s === 'err' ? 'Песни ещё не загружены.' : 'В папке на Диске песен пока нет.') : 'Песен пока нет.') + '</p>';
+  var let0 = '';
   return list.map(function(s){
-    var line = firstLine(s);
+    var line = firstLine(s), ch = s.name.trim().charAt(0).toLocaleUpperCase('ru'), top = '';
+    /* буквы только в полном списке по алфавиту */
+    if(!q && S.sort === 'name' && list.length > 12){
+      if(!/[^\s\d!-\/:-@«»„“”]/.test(ch)) ch = '0–9';
+      if(ch !== let0){let0 = ch;top = '<h3 class="let">' + esc(ch) + '</h3>';}
+    }
     if(q && s.name.toLowerCase().indexOf(q) < 0){
       s.parts.some(function(p){return (p.text + (p.tr ? '\n' + p.tr.join('\n') : '')).split('\n').some(function(l){if(l.toLowerCase().indexOf(q) >= 0){line = l;return true;}return false;});});
     }
     var on = sel && sel.indexOf(s.id) >= 0;
-    return '<button type="button" class="row" data-act="' + (sel ? 'toggle' : 'open') + '" data-id="' + esc(s.id) + '"' + (sel ? ' aria-pressed="' + (on ? 'true' : 'false') + '"' : '') + '>' +
+    return top + '<button type="button" class="row" data-act="' + (sel ? 'toggle' : 'open') + '" data-id="' + esc(s.id) + '"' + (sel ? ' aria-pressed="' + (on ? 'true' : 'false') + '"' : '') + '>' +
       (sel ? '<span class="cb">' + I('check') + '</span>' : '') +
       '<span class="row-main"><span class="row-t">' + hl(s.name,q) + '</span><span class="row-l">' + hl(line,q) + '</span></span></button>';
   }).join('');
@@ -1299,7 +1318,7 @@ function listHTML(){
   var allOn = sel && vis.length && vis.every(function(s){return sel.indexOf(s.id) >= 0;});
   var bar = sel
     ? '<header class="bar back"><button type="button" class="ib" data-act="sel-off" aria-label="Закончить выбор">' + I('x') + '</button><h2>Выбрано: ' + n + '</h2><button type="button" class="tbtn" data-act="sel-all">' + (allOn ? 'Снять все' : 'Выбрать все') + '</button></header>'
-    : '<header class="bar"><h2>Песни<small>' + S.songs.length + '</small></h2><button type="button" class="ib" data-act="sel-on" aria-label="Выбрать несколько песен">' + I('select') + '</button><button type="button" class="ib" data-act="menu" aria-label="Импорт, экспорт и хранение">' + I('more') + '</button></header>';
+    : '<header class="bar"><h2>Песни<small>' + S.songs.length + '</small></h2>' + themeBtn() + '<button type="button" class="ib" data-act="sel-on" aria-label="Выбрать несколько песен">' + I('select') + '</button><button type="button" class="ib" data-act="menu" aria-label="Импорт, экспорт и хранение">' + I('more') + '</button></header>';
   return bar +
     '<div class="body"><div class="tools"><label class="search">' + I('search') + '<span class="sr">Поиск по песням</span><input id="q" type="search" autocomplete="off" placeholder="Название или строка из песни" value="' + esc(S.q) + '"></label>' +
     '<div class="seg" role="group" aria-label="Порядок списка"><button type="button" data-act="sort" data-v="name" aria-pressed="' + (S.sort === 'name') + '">По алфавиту</button><button type="button" data-act="sort" data-v="new" aria-pressed="' + (S.sort === 'new') + '">Недавно изменённые</button></div></div>' +
@@ -1312,8 +1331,8 @@ function tabsHTML(a){
   return '<nav class="tabs" aria-label="Разделы"><button type="button" data-act="tab" data-v="list"' + (a === 'list' ? ' aria-current="page"' : '') + '>' + I('note') + 'Песни</button><button type="button" data-act="tab" data-v="sets"' + (a === 'sets' ? ' aria-current="page"' : '') + '>' + I('list') + 'Списки</button></nav>';
 }
 function setsHTML(){
-  return '<header class="bar"><h2>Списки<small>' + S.lists.length + '</small></h2></header><div class="body"><div class="rows">' +
-    (S.lists.length ? S.lists.map(function(l){var n = listSongs(l).length;return '<button type="button" class="row" data-act="set-open" data-id="' + esc(l.id) + '"><span class="row-main"><span class="row-t">' + esc(l.name || 'Без названия') + '</span><span class="row-s">' + plural(n,'песня','песни','песен') + ' · изменён ' + fmt(l.modified) + '</span></span></button>';}).join('')
+  return '<header class="bar"><h2>Списки<small>' + S.lists.length + '</small></h2>' + themeBtn() + '</header><div class="body"><div class="rows">' +
+    (S.lists.length ? S.lists.map(function(l){var n = listSongs(l).length;return '<button type="button" class="row" data-act="set-open" data-id="' + esc(l.id) + '"><span class="row-main"><span class="row-t">' + esc(l.name || 'Без названия') + '</span><span class="row-s">' + plural(n,'песня','песни','песен') + ', изменён ' + fmt(l.modified) + '</span></span></button>';}).join('')
       : '<p class="none">Списков пока нет. Соберите песни для службы или встречи и отправьте их одной ссылкой.</p>') +
     '</div></div><button type="button" class="fab up" data-act="set-new">' + I('plus') + 'Список</button>' + tabsHTML('sets');
 }
@@ -1347,7 +1366,7 @@ function pickButtons(){
     '<p class="hint">Если телефон не даёт выбрать папку, откройте её и отметьте в ней все файлы. Подойдут файлы .show, .project и песни OpenSong.</p>';
 }
 function firstHTML(){
-  return '<header class="bar"><h2>Песни</h2><button type="button" class="ib" data-act="menu" aria-label="Импорт, цвет и хранение">' + I('more') + '</button></header><div class="body"><div class="first">' +
+  return '<header class="bar"><h2>Песни</h2>' + themeBtn() + '<button type="button" class="ib" data-act="menu" aria-label="Импорт, цвет и хранение">' + I('more') + '</button></header><div class="body"><div class="first">' +
     '<div class="pile" aria-hidden="true"><i></i><i></i><i></i></div>' +
     '<h3>Здесь будут ваши песни</h3><p>Возьмите файлы из папки Shows в FreeShow и добавьте их сюда. Потом их можно править и отправлять обратно.</p>' +
     pickButtons() + '<div class="stack"><button type="button" class="btn wide" data-act="paste">' + I('paste') + 'Вставить текст песни</button><button type="button" class="btn line wide" data-act="new">' + I('plus') + 'Написать песню с нуля</button></div>' +
@@ -1362,7 +1381,7 @@ function songHTML(){
     '<button type="button" class="ib" data-act="edit" aria-label="Править песню">' + I('edit') + '</button><button type="button" class="ib" data-act="song-menu" aria-label="Экспорт, копия, удаление">' + I('more') + '</button></header>' +
     '<div class="body"><article class="song"><div><h3>' + esc(s.name) + '</h3>' + (s.trLang && s.parts.some(function(p){return p.tr;}) ? '<p class="sub">С переводом: ' + esc(langName(s.trLang).toLowerCase()) + '</p>' : '') + '</div>' +
     '<div><p class="cap">Порядок показа</p><div class="order">' + s.order.map(function(id){var p = byId[id];return p ? '<span class="chip" style="--g:' + gOf(p.g).c + '"><i class="dot"></i>' + esc(lab[id]) + '</span>' : '';}).join('') + '</div></div>' +
-    '<div class="parts">' + s.parts.filter(function(p){return p.text.trim();}).map(function(p){return '<section class="part" style="--g:' + gOf(p.g).c + '"><h4>' + esc(lab[p.id]) + '</h4>' + slidesOf(p).map(function(t,i){return '<div class="sl"><p class="slide">' + esc(t) + '</p>' + (p.tr && p.tr[i] ? '<p class="slide tr">' + esc(p.tr[i]) + '</p>' : '') + '</div>';}).join('') + '</section>';}).join('') + '</div>' +
+    '<div class="parts">' + s.parts.filter(function(p){return p.text.trim();}).map(function(p){return '<section class="part" style="--g:' + gOf(p.g).c + '"><h4><i class="dot"></i>' + esc(lab[p.id]) + '</h4><div class="sls">' + slidesOf(p).map(function(t,i){return '<div class="sl"><p class="slide">' + esc(t) + '</p>' + (p.tr && p.tr[i] ? '<p class="slide tr">' + esc(p.tr[i]) + '</p>' : '') + '</div>';}).join('') + '</div></section>';}).join('') + '</div>' +
     '<p class="filefoot">Файл: ' + esc(fileName(s)) + '<br>Изменена ' + fmt(s.modified) + '</p></article></div>';
 }
 
@@ -1465,7 +1484,7 @@ function gateHTML(){
   var set = far && gate.mode === 'set';
   clearTimeout(gateT);
   if(w) gateT = setTimeout(render,1000);
-  return '<div class="body"><div class="gate"><span class="gate-i">' + I('lock') + '</span><h2>' + (set ? (gate.first ? 'Повторите код' : 'Придумайте код') : 'Введите код') + '</h2><p class="hint" role="status">' +
+  return '<div class="body"><div class="gate">' + themeBtn() + '<span class="gate-i">' + I('lock') + '</span><h2>' + (set ? (gate.first ? 'Повторите код' : 'Придумайте код') : 'Введите код') + '</h2><p class="hint" role="status">' +
     (w ? 'Пять ошибок подряд. Подождите ' + w + ' с.' : esc(gate.note || (gate.busy ? 'Проверяю…' : set ? (gate.first ? 'Те же четыре цифры ещё раз.' : 'Четыре цифры. Их будут вводить все, кто открывает сайт.') : 'Четыре цифры, чтобы открыть песни.'))) + '</p>' + padHTML(gate.v,gate.busy || w > 0) + '</div></div>';
 }
 function press(k){
@@ -1529,6 +1548,7 @@ function sheetHTML(){
   if(!sh){lastSheet = '';return '';}
   if(sh.type === 'menu') return sheetWrap('Песни',
     '<div><button type="button" class="mi" data-act="import">' + I('imp') + 'Импорт песен</button>' + (S.songs.length ? '<button type="button" class="mi" data-act="export-all">' + I('share') + 'Экспорт всех песен</button>' : '') + '<button type="button" class="mi" data-act="storage">' + I('box') + 'Где хранятся песни</button><button type="button" class="mi" data-act="kod">' + I('lock') + '<span>Код входа<small>' + (LOCK.active() ? (LOCK.shared() || DISK.st.on ? 'Спрашивается у всех, кто открывает сайт' : 'Спрашивается на этом устройстве') : 'Не задан') + '</small></span></button>' + (LOCK.active() ? '<button type="button" class="mi" data-act="kod-close">' + I('x') + 'Выйти и закрыть на код</button>' : '') + '</div>' +
+    '<div><p class="hint" style="margin-bottom:8px">Тема</p><div class="seg three" role="group" aria-label="Тема">' + THEMES.map(function(a){return '<button type="button" data-act="theme" data-v="' + a[0] + '" aria-pressed="' + (themeGet() === a[0]) + '">' + a[1] + '</button>';}).join('') + '</div></div>' +
     '<div><p class="hint" style="margin-bottom:8px">Цвет</p><div class="sw" role="group" aria-label="Цвет приложения">' + ACCENTS.map(function(a){return '<button type="button" data-act="accent" data-v="' + a[0] + '" style="--c:' + a[2] + '" aria-label="' + a[1] + '" aria-pressed="' + (S.accent === a[0]) + '"></button>';}).join('') + '</div></div>');
   if(sh.type === 'kod'){
     if(sh.step === 'done') return sheetWrap('Код входа',
@@ -1742,9 +1762,25 @@ function review(items){
   });
   return items;
 }
+/* тема: auto берёт её у телефона или компьютера; выбор хранится отдельно, чтобы экран кода открывался уже в ней */
+var THEMES = [['light','Светлая'],['dark','Тёмная'],['auto','Как в системе']], themeMem = '';
+function themeGet(){var v;try{v = localStorage.getItem('pesni-show:theme');}catch(e){}v = v || themeMem;return v === 'light' || v === 'dark' ? v : 'auto';}
+function themeNow(){
+  var v = themeGet();
+  return v !== 'auto' ? v : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+function paintTheme(){
+  var v = themeNow(), m = document.querySelector('meta[name="theme-color"]');
+  document.documentElement.setAttribute('data-theme',v);
+  if(m) m.setAttribute('content',v === 'dark' ? '#111522' : '#FFFFFF');
+}
+function setTheme(v){themeMem = v;try{localStorage.setItem('pesni-show:theme',v);}catch(e){}paintTheme();}
+function themeBtn(){return '<button type="button" class="ib" data-act="theme-flip" aria-label="' + (themeNow() === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему') + '"><span class="ic-moon">' + I('moon') + '</span><span class="ic-sun">' + I('sun') + '</span></button>';}
+paintTheme();
+try{window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(themeGet() === 'auto') paintTheme();});}catch(e){}
 function setAccent(a){
-  S.accent = ACCENTS.some(function(x){return x[0] === a;}) ? a : 'teal';
-  if(S.accent !== 'teal') document.documentElement.setAttribute('data-accent',S.accent);else document.documentElement.removeAttribute('data-accent');
+  S.accent = ACCENTS.some(function(x){return x[0] === a;}) ? a : 'blue';
+  if(S.accent !== 'blue') document.documentElement.setAttribute('data-accent',S.accent);else document.documentElement.removeAttribute('data-accent');
 }
 function copyText(t,ok){
   function old(){
@@ -1770,6 +1806,8 @@ var A = {
   tab:function(d){S.screen = d.v;S.sel = null;S.reorder = false;},
   add:function(){S.sheet = {type:'new'};},
   accent:function(d){setAccent(d.v);},
+  theme:function(d){setTheme(d.v);},
+  'theme-flip':function(){setTheme(themeNow() === 'dark' ? 'light' : 'dark');},
   paste:function(){S.sheet = {type:'paste',text:'',per:S.per};},
   'paste-per':function(d){S.per = S.sheet.per = +d.v;},
   'paste-demo':function(){S.sheet.text = SAMPLE;},

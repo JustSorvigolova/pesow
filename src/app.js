@@ -3,7 +3,7 @@
    Экраны и действия. Данные и формат лежат в format.js, хранение в store.js.
    ========================================================================== */
 var MONTHS = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
-var ACCENTS = [['teal','Зелёный','#0B6E5F'],['indigo','Синий','#3847C7'],['plum','Сливовый','#86379F'],['amber','Янтарный','#8F5200']];
+var ACCENTS = [['blue','Синий','#2B4BDB'],['plum','Сливовый','#8A35A8'],['amber','Янтарный','#B06A0A'],['graphite','Графитовый','#59617A']];
 var SAMPLE_TR = 'Утро над горами\n\nКуплет 1\n[#1]\nУтро встаёт над горами,\nСвет разливается вновь.\n[#2:eng]\nMorning rises over the mountains,\nLight is pouring out again.\n\nПрипев\n[#1]\nПой, моё сердце, пой,\nПусть этот день придёт с тобой.\n[#2:eng]\nSing, my heart, sing,\nLet this day arrive with you.\n';
 var SAMPLE = 'Весенний рассвет\n\nКуплет 1\nAm        F\nТает снег на склонах гор,\nC         G\nРучьи бегут во двор.\n\nПрипев:\nВесна, весна идёт,\nИ сердце вновь поёт.\n\nКуплет 2\nПтицы вернулись домой,\nНебо звенит синевой.\n\nПрипев';
 
@@ -31,6 +31,8 @@ function I(n){
     note:'<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
     list:'<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17.5" r="1"/>',
     link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
+    moon:'<path d="M19.5 14.2A8 8 0 019.8 4.5a8 8 0 109.7 9.7z"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v1.8M12 19.2V21M3 12h1.8M19.2 12H21M5.6 5.6l1.3 1.3M17.1 17.1l1.3 1.3M18.4 5.6l-1.3 1.3M6.9 17.1l-1.3 1.3"/>',
     lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/>',
     paste:'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3.5h6V5M9 11h6M9 15h4"/>'
   };
@@ -42,7 +44,7 @@ function plural(n,a,b,c){var m = n % 100, k = n % 10;return n + ' ' + (m > 10 &&
 function safeName(t){return String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim();}
 
 /* ---------- состояние ---------- */
-var S = {screen:'list',songs:[],lists:[],q:'',sort:'name',sel:null,cur:null,curList:null,from:'list',reorder:false,accent:'teal',per:2,store:'mem',draft:null,sheet:null,dialog:null,lastExport:0,shared:null,trash:null};
+var S = {screen:'list',songs:[],lists:[],q:'',sort:'name',sel:null,cur:null,curList:null,from:'list',reorder:false,accent:'blue',per:2,store:'mem',draft:null,sheet:null,dialog:null,lastExport:0,shared:null,trash:null};
 var app = document.getElementById('app'), toastEl = document.getElementById('toast');
 var lastSheet = '', toastT = 0, lpT = 0, lpFired = false, ready = false, guard = false;
 var IN_FRAME = (function(){try{return window.top !== window.self;}catch(e){return true;}})();
@@ -115,13 +117,19 @@ function visible(){
 function rowsHTML(){
   var q = S.q.trim().toLowerCase(), list = visible(), sel = S.sel;
   if(!list.length) return '<p class="none">' + (S.songs.length ? 'Ничего не нашлось. Проверьте слово или сотрите поиск.' : DISK.st.on ? (DISK.st.s === 'load' ? 'Песни появятся здесь.' : DISK.st.s === 'err' ? 'Песни ещё не загружены.' : 'В папке на Диске песен пока нет.') : 'Песен пока нет.') + '</p>';
+  var let0 = '';
   return list.map(function(s){
-    var line = firstLine(s);
+    var line = firstLine(s), ch = s.name.trim().charAt(0).toLocaleUpperCase('ru'), top = '';
+    /* буквы только в полном списке по алфавиту */
+    if(!q && S.sort === 'name' && list.length > 12){
+      if(!/[^\s\d!-\/:-@«»„“”]/.test(ch)) ch = '0–9';
+      if(ch !== let0){let0 = ch;top = '<h3 class="let">' + esc(ch) + '</h3>';}
+    }
     if(q && s.name.toLowerCase().indexOf(q) < 0){
       s.parts.some(function(p){return (p.text + (p.tr ? '\n' + p.tr.join('\n') : '')).split('\n').some(function(l){if(l.toLowerCase().indexOf(q) >= 0){line = l;return true;}return false;});});
     }
     var on = sel && sel.indexOf(s.id) >= 0;
-    return '<button type="button" class="row" data-act="' + (sel ? 'toggle' : 'open') + '" data-id="' + esc(s.id) + '"' + (sel ? ' aria-pressed="' + (on ? 'true' : 'false') + '"' : '') + '>' +
+    return top + '<button type="button" class="row" data-act="' + (sel ? 'toggle' : 'open') + '" data-id="' + esc(s.id) + '"' + (sel ? ' aria-pressed="' + (on ? 'true' : 'false') + '"' : '') + '>' +
       (sel ? '<span class="cb">' + I('check') + '</span>' : '') +
       '<span class="row-main"><span class="row-t">' + hl(s.name,q) + '</span><span class="row-l">' + hl(line,q) + '</span></span></button>';
   }).join('');
@@ -146,7 +154,7 @@ function listHTML(){
   var allOn = sel && vis.length && vis.every(function(s){return sel.indexOf(s.id) >= 0;});
   var bar = sel
     ? '<header class="bar back"><button type="button" class="ib" data-act="sel-off" aria-label="Закончить выбор">' + I('x') + '</button><h2>Выбрано: ' + n + '</h2><button type="button" class="tbtn" data-act="sel-all">' + (allOn ? 'Снять все' : 'Выбрать все') + '</button></header>'
-    : '<header class="bar"><h2>Песни<small>' + S.songs.length + '</small></h2><button type="button" class="ib" data-act="sel-on" aria-label="Выбрать несколько песен">' + I('select') + '</button><button type="button" class="ib" data-act="menu" aria-label="Импорт, экспорт и хранение">' + I('more') + '</button></header>';
+    : '<header class="bar"><h2>Песни<small>' + S.songs.length + '</small></h2>' + themeBtn() + '<button type="button" class="ib" data-act="sel-on" aria-label="Выбрать несколько песен">' + I('select') + '</button><button type="button" class="ib" data-act="menu" aria-label="Импорт, экспорт и хранение">' + I('more') + '</button></header>';
   return bar +
     '<div class="body"><div class="tools"><label class="search">' + I('search') + '<span class="sr">Поиск по песням</span><input id="q" type="search" autocomplete="off" placeholder="Название или строка из песни" value="' + esc(S.q) + '"></label>' +
     '<div class="seg" role="group" aria-label="Порядок списка"><button type="button" data-act="sort" data-v="name" aria-pressed="' + (S.sort === 'name') + '">По алфавиту</button><button type="button" data-act="sort" data-v="new" aria-pressed="' + (S.sort === 'new') + '">Недавно изменённые</button></div></div>' +
@@ -159,8 +167,8 @@ function tabsHTML(a){
   return '<nav class="tabs" aria-label="Разделы"><button type="button" data-act="tab" data-v="list"' + (a === 'list' ? ' aria-current="page"' : '') + '>' + I('note') + 'Песни</button><button type="button" data-act="tab" data-v="sets"' + (a === 'sets' ? ' aria-current="page"' : '') + '>' + I('list') + 'Списки</button></nav>';
 }
 function setsHTML(){
-  return '<header class="bar"><h2>Списки<small>' + S.lists.length + '</small></h2></header><div class="body"><div class="rows">' +
-    (S.lists.length ? S.lists.map(function(l){var n = listSongs(l).length;return '<button type="button" class="row" data-act="set-open" data-id="' + esc(l.id) + '"><span class="row-main"><span class="row-t">' + esc(l.name || 'Без названия') + '</span><span class="row-s">' + plural(n,'песня','песни','песен') + ' · изменён ' + fmt(l.modified) + '</span></span></button>';}).join('')
+  return '<header class="bar"><h2>Списки<small>' + S.lists.length + '</small></h2>' + themeBtn() + '</header><div class="body"><div class="rows">' +
+    (S.lists.length ? S.lists.map(function(l){var n = listSongs(l).length;return '<button type="button" class="row" data-act="set-open" data-id="' + esc(l.id) + '"><span class="row-main"><span class="row-t">' + esc(l.name || 'Без названия') + '</span><span class="row-s">' + plural(n,'песня','песни','песен') + ', изменён ' + fmt(l.modified) + '</span></span></button>';}).join('')
       : '<p class="none">Списков пока нет. Соберите песни для службы или встречи и отправьте их одной ссылкой.</p>') +
     '</div></div><button type="button" class="fab up" data-act="set-new">' + I('plus') + 'Список</button>' + tabsHTML('sets');
 }
@@ -194,7 +202,7 @@ function pickButtons(){
     '<p class="hint">Если телефон не даёт выбрать папку, откройте её и отметьте в ней все файлы. Подойдут файлы .show, .project и песни OpenSong.</p>';
 }
 function firstHTML(){
-  return '<header class="bar"><h2>Песни</h2><button type="button" class="ib" data-act="menu" aria-label="Импорт, цвет и хранение">' + I('more') + '</button></header><div class="body"><div class="first">' +
+  return '<header class="bar"><h2>Песни</h2>' + themeBtn() + '<button type="button" class="ib" data-act="menu" aria-label="Импорт, цвет и хранение">' + I('more') + '</button></header><div class="body"><div class="first">' +
     '<div class="pile" aria-hidden="true"><i></i><i></i><i></i></div>' +
     '<h3>Здесь будут ваши песни</h3><p>Возьмите файлы из папки Shows в FreeShow и добавьте их сюда. Потом их можно править и отправлять обратно.</p>' +
     pickButtons() + '<div class="stack"><button type="button" class="btn wide" data-act="paste">' + I('paste') + 'Вставить текст песни</button><button type="button" class="btn line wide" data-act="new">' + I('plus') + 'Написать песню с нуля</button></div>' +
@@ -209,7 +217,7 @@ function songHTML(){
     '<button type="button" class="ib" data-act="edit" aria-label="Править песню">' + I('edit') + '</button><button type="button" class="ib" data-act="song-menu" aria-label="Экспорт, копия, удаление">' + I('more') + '</button></header>' +
     '<div class="body"><article class="song"><div><h3>' + esc(s.name) + '</h3>' + (s.trLang && s.parts.some(function(p){return p.tr;}) ? '<p class="sub">С переводом: ' + esc(langName(s.trLang).toLowerCase()) + '</p>' : '') + '</div>' +
     '<div><p class="cap">Порядок показа</p><div class="order">' + s.order.map(function(id){var p = byId[id];return p ? '<span class="chip" style="--g:' + gOf(p.g).c + '"><i class="dot"></i>' + esc(lab[id]) + '</span>' : '';}).join('') + '</div></div>' +
-    '<div class="parts">' + s.parts.filter(function(p){return p.text.trim();}).map(function(p){return '<section class="part" style="--g:' + gOf(p.g).c + '"><h4>' + esc(lab[p.id]) + '</h4>' + slidesOf(p).map(function(t,i){return '<div class="sl"><p class="slide">' + esc(t) + '</p>' + (p.tr && p.tr[i] ? '<p class="slide tr">' + esc(p.tr[i]) + '</p>' : '') + '</div>';}).join('') + '</section>';}).join('') + '</div>' +
+    '<div class="parts">' + s.parts.filter(function(p){return p.text.trim();}).map(function(p){return '<section class="part" style="--g:' + gOf(p.g).c + '"><h4><i class="dot"></i>' + esc(lab[p.id]) + '</h4><div class="sls">' + slidesOf(p).map(function(t,i){return '<div class="sl"><p class="slide">' + esc(t) + '</p>' + (p.tr && p.tr[i] ? '<p class="slide tr">' + esc(p.tr[i]) + '</p>' : '') + '</div>';}).join('') + '</div></section>';}).join('') + '</div>' +
     '<p class="filefoot">Файл: ' + esc(fileName(s)) + '<br>Изменена ' + fmt(s.modified) + '</p></article></div>';
 }
 
@@ -312,7 +320,7 @@ function gateHTML(){
   var set = far && gate.mode === 'set';
   clearTimeout(gateT);
   if(w) gateT = setTimeout(render,1000);
-  return '<div class="body"><div class="gate"><span class="gate-i">' + I('lock') + '</span><h2>' + (set ? (gate.first ? 'Повторите код' : 'Придумайте код') : 'Введите код') + '</h2><p class="hint" role="status">' +
+  return '<div class="body"><div class="gate">' + themeBtn() + '<span class="gate-i">' + I('lock') + '</span><h2>' + (set ? (gate.first ? 'Повторите код' : 'Придумайте код') : 'Введите код') + '</h2><p class="hint" role="status">' +
     (w ? 'Пять ошибок подряд. Подождите ' + w + ' с.' : esc(gate.note || (gate.busy ? 'Проверяю…' : set ? (gate.first ? 'Те же четыре цифры ещё раз.' : 'Четыре цифры. Их будут вводить все, кто открывает сайт.') : 'Четыре цифры, чтобы открыть песни.'))) + '</p>' + padHTML(gate.v,gate.busy || w > 0) + '</div></div>';
 }
 function press(k){
@@ -376,6 +384,7 @@ function sheetHTML(){
   if(!sh){lastSheet = '';return '';}
   if(sh.type === 'menu') return sheetWrap('Песни',
     '<div><button type="button" class="mi" data-act="import">' + I('imp') + 'Импорт песен</button>' + (S.songs.length ? '<button type="button" class="mi" data-act="export-all">' + I('share') + 'Экспорт всех песен</button>' : '') + '<button type="button" class="mi" data-act="storage">' + I('box') + 'Где хранятся песни</button><button type="button" class="mi" data-act="kod">' + I('lock') + '<span>Код входа<small>' + (LOCK.active() ? (LOCK.shared() || DISK.st.on ? 'Спрашивается у всех, кто открывает сайт' : 'Спрашивается на этом устройстве') : 'Не задан') + '</small></span></button>' + (LOCK.active() ? '<button type="button" class="mi" data-act="kod-close">' + I('x') + 'Выйти и закрыть на код</button>' : '') + '</div>' +
+    '<div><p class="hint" style="margin-bottom:8px">Тема</p><div class="seg three" role="group" aria-label="Тема">' + THEMES.map(function(a){return '<button type="button" data-act="theme" data-v="' + a[0] + '" aria-pressed="' + (themeGet() === a[0]) + '">' + a[1] + '</button>';}).join('') + '</div></div>' +
     '<div><p class="hint" style="margin-bottom:8px">Цвет</p><div class="sw" role="group" aria-label="Цвет приложения">' + ACCENTS.map(function(a){return '<button type="button" data-act="accent" data-v="' + a[0] + '" style="--c:' + a[2] + '" aria-label="' + a[1] + '" aria-pressed="' + (S.accent === a[0]) + '"></button>';}).join('') + '</div></div>');
   if(sh.type === 'kod'){
     if(sh.step === 'done') return sheetWrap('Код входа',
@@ -589,9 +598,25 @@ function review(items){
   });
   return items;
 }
+/* тема: auto берёт её у телефона или компьютера; выбор хранится отдельно, чтобы экран кода открывался уже в ней */
+var THEMES = [['light','Светлая'],['dark','Тёмная'],['auto','Как в системе']], themeMem = '';
+function themeGet(){var v;try{v = localStorage.getItem('pesni-show:theme');}catch(e){}v = v || themeMem;return v === 'light' || v === 'dark' ? v : 'auto';}
+function themeNow(){
+  var v = themeGet();
+  return v !== 'auto' ? v : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+function paintTheme(){
+  var v = themeNow(), m = document.querySelector('meta[name="theme-color"]');
+  document.documentElement.setAttribute('data-theme',v);
+  if(m) m.setAttribute('content',v === 'dark' ? '#111522' : '#FFFFFF');
+}
+function setTheme(v){themeMem = v;try{localStorage.setItem('pesni-show:theme',v);}catch(e){}paintTheme();}
+function themeBtn(){return '<button type="button" class="ib" data-act="theme-flip" aria-label="' + (themeNow() === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему') + '"><span class="ic-moon">' + I('moon') + '</span><span class="ic-sun">' + I('sun') + '</span></button>';}
+paintTheme();
+try{window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(themeGet() === 'auto') paintTheme();});}catch(e){}
 function setAccent(a){
-  S.accent = ACCENTS.some(function(x){return x[0] === a;}) ? a : 'teal';
-  if(S.accent !== 'teal') document.documentElement.setAttribute('data-accent',S.accent);else document.documentElement.removeAttribute('data-accent');
+  S.accent = ACCENTS.some(function(x){return x[0] === a;}) ? a : 'blue';
+  if(S.accent !== 'blue') document.documentElement.setAttribute('data-accent',S.accent);else document.documentElement.removeAttribute('data-accent');
 }
 function copyText(t,ok){
   function old(){
@@ -617,6 +642,8 @@ var A = {
   tab:function(d){S.screen = d.v;S.sel = null;S.reorder = false;},
   add:function(){S.sheet = {type:'new'};},
   accent:function(d){setAccent(d.v);},
+  theme:function(d){setTheme(d.v);},
+  'theme-flip':function(){setTheme(themeNow() === 'dark' ? 'light' : 'dark');},
   paste:function(){S.sheet = {type:'paste',text:'',per:S.per};},
   'paste-per':function(d){S.per = S.sheet.per = +d.v;},
   'paste-demo':function(){S.sheet.text = SAMPLE;},
