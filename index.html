@@ -1498,18 +1498,9 @@ function press(k){
     },function(){gate.busy = false;gate.v = '';gate.note = 'Проверить код не получилось. Обновите страницу.';render();});
     return;
   }
-  if(DISK.st.on && !sh.old){sh.old = code;sh.v = '';return;}
   if(!sh.first){sh.first = code;sh.v = '';return;}
   if(sh.first !== code){sh.first = '';sh.v = '';sh.note = 'Коды не совпали. Придумайте код заново.';return;}
   sh.busy = true;
-  if(DISK.st.on){
-    DISK.call({a:'new-kod',k:sh.old,n:code}).then(function(a){
-      if(a.t) return enter(code,a.t).then(function(){if(S.sheet === sh) S.sheet = null;render();toast('Код сменён');});
-      if(S.sheet === sh) S.sheet = {type:'kod',step:'set',v:'',note:a.e === 'wait' ? 'Слишком много ошибок. Попробуйте через ' + a.s + ' мин.' : 'Нынешний код не подошёл. Введите его ещё раз.'};
-      render();
-    }).catch(function(){if(S.sheet === sh) S.sheet = null;render();toast('Нет связи с Google Диском, код не сменён');});
-    return;
-  }
   LOCK.make(code).then(function(key){
     if(!LOCK.shared()) LOCK.setOwn(key);
     if(S.sheet === sh){S.sheet = {type:'kod',step:'done',key:key};render();}
@@ -1547,10 +1538,10 @@ function sheetHTML(){
       '<p class="hint">Запомните код. Подсмотреть его на сайте негде.</p>',
       '<button type="button" class="btn line" data-act="sheet-x">Готово</button><button type="button" class="btn pri grow" data-act="kod-copy">' + I('copy') + 'Скопировать строку</button>');
     if(sh.step === 'info') return sheetWrap('Код входа',
-      '<p>' + (LOCK.shared() || DISK.st.on ? 'Код спрашивается у всех, кто открывает сайт. Если сменить его, остальным придётся ввести новый.' : 'Код спрашивается на этом устройстве, когда сайт открывают заново.') + '</p><p class="hint">Страница по ссылке на список открывается без кода, чтобы получатель мог скачать песни.</p>',
-      (LOCK.shared() || DISK.st.on ? '' : '<button type="button" class="btn line" data-act="kod-off">Убрать код</button>') + '<button type="button" class="btn pri grow" data-act="kod-new">Сменить код</button>');
-    return sheetWrap(sh.first ? 'Повторите код' : DISK.st.on && !sh.old ? 'Введите нынешний код' : 'Придумайте код',
-      '<p class="hint kodnote">' + (sh.note ? esc(sh.note) : sh.first ? 'Те же четыре цифры ещё раз.' : DISK.st.on && !sh.old ? 'Потом придумаете новый.' : 'Четыре цифры. Их будут вводить при входе на сайт.') + '</p>' + padHTML(sh.v || '',sh.busy));
+      '<p>' + (DISK.st.on ? 'Код спрашивается у всех, кто открывает сайт. Сменить его может только владелец папки, из своего аккаунта Google.' : LOCK.shared() ? 'Код спрашивается у всех, кто открывает сайт. Если сменить его, остальным придётся ввести новый.' : 'Код спрашивается на этом устройстве, когда сайт открывают заново.') + '</p><p class="hint">Страница по ссылке на список открывается без кода, чтобы получатель мог скачать песни.</p>',
+      DISK.st.on ? '<button type="button" class="btn pri grow" data-act="sheet-x">Понятно</button>' : (LOCK.shared() ? '' : '<button type="button" class="btn line" data-act="kod-off">Убрать код</button>') + '<button type="button" class="btn pri grow" data-act="kod-new">Сменить код</button>');
+    return sheetWrap(sh.first ? 'Повторите код' : 'Придумайте код',
+      '<p class="hint kodnote">' + (sh.note ? esc(sh.note) : sh.first ? 'Те же четыре цифры ещё раз.' : 'Четыре цифры. Их будут вводить при входе на сайт.') + '</p>' + padHTML(sh.v || '',sh.busy));
   }
   if(sh.type === 'new') return sheetWrap('Новая песня',
     '<div><button type="button" class="mi" data-act="paste">' + I('paste') + '<span>Вставить готовый текст<small>Разложу на куплеты и припев</small></span></button><button type="button" class="mi" data-act="new">' + I('edit') + '<span>Написать с нуля</span></button><button type="button" class="mi" data-act="import">' + I('imp') + '<span>Импорт файлов .show</span></button></div>');
@@ -1849,7 +1840,7 @@ var A = {
     if(!LOCK.can()){S.sheet = null;toast('Этот браузер не умеет задавать код. Откройте сайт в другом.');return;}
     S.sheet = {type:'kod',step:LOCK.active() ? 'info' : 'set',v:''};
   },
-  'kod-new':function(){S.sheet = {type:'kod',step:'set',v:''};},
+  'kod-new':function(){if(DISK.st.on) return;S.sheet = {type:'kod',step:'set',v:''};},
   'kod-off':function(){LOCK.setOwn('');S.sheet = null;toast('Код убран');},
   'kod-copy':function(){copyText(S.sheet.key,'Строка скопирована');return false;},
   'kod-close':function(){S.sheet = null;LOCK.close();gate.v = '';gate.note = '';},

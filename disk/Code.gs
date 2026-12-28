@@ -1,6 +1,7 @@
 /* Песни .show: сайт берёт и сохраняет песни в этой папке Google Диска.
    Код из четырёх цифр задаётся на самом сайте при первом входе.
-   Забыли код: выберите вверху функцию sbrosKoda и нажмите «Выполнить». */
+   Сменить код может только владелец скрипта: выберите вверху функцию sbrosKoda,
+   нажмите «Выполнить», потом откройте сайт и придумайте новый код. */
 var PAPKA = 'ВПИШИТЕ_КОД_ПАПКИ';
 
 function sbrosKoda() { P().deleteProperty('KOD'); P().deleteProperty('KEY'); P().deleteProperty('MISS'); shows().getName(); }
@@ -31,15 +32,14 @@ function tryKod(k) {
 function run(q) {
   var good = /^\d{4}$/, kod = P().getProperty('KOD'), bad;
   if (q.a === 'info') return { kod: !!kod };
-  if (q.a === 'set' || q.a === 'in' || q.a === 'new-kod') {
+  if (q.a === 'set' || q.a === 'in') {
     var lock = LockService.getScriptLock(); lock.waitLock(20000);
     try {
       kod = P().getProperty('KOD');
       if (q.a === 'set') return kod ? { e: 'have' } : good.test(q.k) ? newKey(q.k) : { e: 'kod' };
       if (!kod) return { e: 'none' };
       if ((bad = tryKod(q.k))) return bad;
-      if (q.a === 'in') return { t: P().getProperty('KEY') };
-      return good.test(q.n) ? newKey(q.n) : { e: 'kod' };
+      return { t: P().getProperty('KEY') };
     } finally { lock.releaseLock(); }
   }
   if (!kod || !q.t || q.t !== P().getProperty('KEY')) return { e: 'key' };
