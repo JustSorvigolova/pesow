@@ -38,7 +38,7 @@ var LOCK = (function(){
   function wait(){var t = tries();return t.n >= 5 ? Math.max(0,Math.ceil((t.t + 30000 - Date.now()) / 1000)) : 0;}
   function miss(){var t = tries(), n = t.n >= 5 ? 1 : t.n + 1;put('localStorage',TRY,JSON.stringify({n:n,t:Date.now()}));}
   return {active:active,shared:shared,can:can,make:make,check:check,wait:wait,miss:miss,
-    locked:function(){var a = active();return !!a && get('sessionStorage',SS) !== a;},
+    locked:function(){var a = active();return DISK.st.on && !(a && DISK.key()) || !!a && get('sessionStorage',SS) !== a;},
     open:function(){put('localStorage',TRY,'');put('sessionStorage',SS,active());},
     close:function(){put('sessionStorage',SS,'');},
     setOwn:function(k){put('localStorage',LS,k);put('sessionStorage',SS,k ? active() : '');}};

@@ -285,7 +285,7 @@ function withRaw(song){
   song.raw = song.raw && isShow(song.raw) ? patchShow(song.raw,song).show : toShow(song)[1];
   return song;
 }
-function exportShow(s){return [s.id,s.raw && isShow(s.raw) ? s.raw : toShow(s)[1]];}
+function exportShow(s){return [s.sid || s.id,s.raw && isShow(s.raw) ? s.raw : toShow(s)[1]];}
 function toProject(list,name){
   var shows = {}, now = Date.now();
   list.forEach(function(s){shows[s.id] = exportShow(s)[1];});

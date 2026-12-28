@@ -3,7 +3,7 @@
 import pathlib
 root = pathlib.Path(__file__).resolve().parent
 html = (root / 'src' / 'index.tpl.html').read_text(encoding='utf8')
-for name in ('app.css', 'format.js', 'store.js', 'lock.js', 'app.js'):
+for name in ('app.css', 'format.js', 'store.js', 'disk.js', 'lock.js', 'app.js'):
     mark = '/*{{%s}}*/' % name
     assert mark in html, name
     html = html.replace(mark, (root / 'src' / name).read_text(encoding='utf8').rstrip('\n'))

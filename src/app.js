@@ -82,6 +82,7 @@ function persist(){
   S.songs.forEach(function(s){seen[s.id] = 1;if(saved.songs.get(s.id) !== s) puts.push(s);});
   saved.songs.forEach(function(_,id){if(!seen[id]) dels.push(id);});
   var cur = {lists:S.lists,prefs:{sort:S.sort,accent:S.accent,per:S.per,lastExport:S.lastExport},draft:draftForSave()};
+  if(DISK.st.on) cur.disk = DISK.save();
   Object.keys(cur).forEach(function(k){var j = JSON.stringify(cur[k]);if(saved.kv[k] !== j){kv[k] = JSON.parse(j);saved.kv[k] = j;}});
   if(!puts.length && !dels.length && !Object.keys(kv).length) return;
   puts.forEach(function(s){saved.songs.set(s.id,s);});
@@ -113,7 +114,7 @@ function visible(){
 }
 function rowsHTML(){
   var q = S.q.trim().toLowerCase(), list = visible(), sel = S.sel;
-  if(!list.length) return '<p class="none">' + (S.songs.length ? 'Ничего не нашлось. Проверьте слово или сотрите поиск.' : 'Песен пока нет.') + '</p>';
+  if(!list.length) return '<p class="none">' + (S.songs.length ? 'Ничего не нашлось. Проверьте слово или сотрите поиск.' : DISK.st.on ? (DISK.st.s === 'load' ? 'Песни появятся здесь.' : DISK.st.s === 'err' ? 'Песни ещё не загружены.' : 'В папке на Диске песен пока нет.') : 'Песен пока нет.') + '</p>';
   return list.map(function(s){
     var line = firstLine(s);
     if(q && s.name.toLowerCase().indexOf(q) < 0){
@@ -125,6 +126,21 @@ function rowsHTML(){
       '<span class="row-main"><span class="row-t">' + hl(s.name,q) + '</span><span class="row-l">' + hl(line,q) + '</span></span></button>';
   }).join('');
 }
+/* строка о Диске над списком; когда всё сверено, её нет */
+function diskLine(){
+  var d = DISK.st, w = S.songs.filter(function(s){return s.wait;}).length;
+  if(!d.on) return '';
+  if(d.s === 'load') return '<p class="dline">' + (d.total ? 'Загружаю с Google Диска: ' + d.done + ' из ' + d.total : 'Сверяю с Google Диском…') + '</p>';
+  if(d.s === 'err') return '<p class="dline bad"><span>' + (d.net ? 'Google Диск не ответил как надо.' : 'Нет связи с Google Диском.') + (w ? ' Не отправлено правок: ' + w + '.' : '') + '</span><button type="button" class="tbtn" data-act="disk-go">Повторить</button></p>';
+  return w ? '<p class="dline">Сохраняю на Диск: ' + w + '</p>' : '';
+}
+/* обновить список, не трогая поле поиска и открытые окна */
+function refresh(){
+  if(!ready || shut() || S.screen !== 'list' || S.dialog) return;
+  var rows = document.getElementById('rows'), line = document.getElementById('dstat'), n = app.querySelector('.bar h2 small');
+  if(!rows || !line){if(!S.sheet) render();return;}
+  rows.innerHTML = rowsHTML();line.innerHTML = diskLine();if(n) n.textContent = S.songs.length;
+}
 function listHTML(){
   var sel = S.sel, n = sel ? sel.length : 0, vis = visible();
   var allOn = sel && vis.length && vis.every(function(s){return sel.indexOf(s.id) >= 0;});
@@ -134,7 +150,7 @@ function listHTML(){
   return bar +
     '<div class="body"><div class="tools"><label class="search">' + I('search') + '<span class="sr">Поиск по песням</span><input id="q" type="search" autocomplete="off" placeholder="Название или строка из песни" value="' + esc(S.q) + '"></label>' +
     '<div class="seg" role="group" aria-label="Порядок списка"><button type="button" data-act="sort" data-v="name" aria-pressed="' + (S.sort === 'name') + '">По алфавиту</button><button type="button" data-act="sort" data-v="new" aria-pressed="' + (S.sort === 'new') + '">Недавно изменённые</button></div></div>' +
-    '<div class="rows" id="rows">' + rowsHTML() + '</div></div>' +
+    '<div id="dstat">' + diskLine() + '</div><div class="rows" id="rows">' + rowsHTML() + '</div></div>' +
     (sel
       ? '<footer class="selbar"><button type="button" class="btn grow" data-act="addto"' + (n ? '' : ' disabled') + '>' + I('list') + 'В список</button><button type="button" class="btn pri grow" data-act="export"' + (n ? '' : ' disabled') + '>' + I('share') + 'Экспорт</button><button type="button" class="btn dng" data-act="del-ask" aria-label="Удалить выбранные"' + (n ? '' : ' disabled') + '>' + I('trash') + '</button></footer>'
       : '<button type="button" class="fab up" data-act="add">' + I('plus') + 'Песня</button>' + tabsHTML('list'));
@@ -275,7 +291,13 @@ function editHTML(){
 }
 
 /* ---------- вход по коду ---------- */
-var gate = {v:'',note:'',busy:false}, gateT = 0;
+var gate = {v:'',note:'',busy:false,mode:'',first:''}, gateT = 0;
+/* код принят скриптом: ключ и отпечаток кода остаются на устройстве, чтобы входить и без интернета */
+function enter(code,t){return LOCK.make(code).then(function(k){DISK.setKey(t);LOCK.setOwn(k);LOCK.open();});}
+function askDisk(){
+  gate.mode = 'ask';
+  DISK.call({a:'info'}).then(function(r){gate.mode = r.kod === true ? 'in' : r.kod === false ? 'set' : 'net';},function(){gate.mode = 'net';}).then(render);
+}
 function padHTML(v,off){
   var d = off ? ' disabled' : '';
   return '<div class="dots" role="status" aria-label="Введено цифр: ' + v.length + ' из 4">' + [0,1,2,3].map(function(i){return '<i' + (i < v.length ? ' class="on"' : '') + '></i>';}).join('') + '</div>' +
@@ -283,11 +305,15 @@ function padHTML(v,off){
     '<span></span><button type="button" data-act="key" data-v="0"' + d + '>0</button><button type="button" class="soft" data-act="key" data-v="del" aria-label="Стереть цифру"' + d + '>' + I('back') + '</button></div>';
 }
 function gateHTML(){
-  var w = LOCK.wait();
+  var w = LOCK.wait(), far = DISK.st.on && !(LOCK.active() && DISK.key());
+  if(far && !gate.mode) askDisk();
+  if(far && (gate.mode === 'ask' || gate.mode === 'net')) return '<div class="body"><div class="gate"><span class="gate-i">' + I('lock') + '</span>' +
+    (gate.mode === 'ask' ? '<p class="hint" role="status">Открываю…</p>' : '<h2>Нет связи</h2><p class="hint" role="status">Google Диск не отвечает. Проверьте интернет.</p><button type="button" class="btn pri" data-act="gate-go">Повторить</button>') + '</div></div>';
+  var set = far && gate.mode === 'set';
   clearTimeout(gateT);
   if(w) gateT = setTimeout(render,1000);
-  return '<div class="body"><div class="gate"><span class="gate-i">' + I('lock') + '</span><h2>Введите код</h2><p class="hint" role="status">' +
-    (w ? 'Пять ошибок подряд. Подождите ' + w + ' с.' : esc(gate.note || 'Четыре цифры, чтобы открыть песни.')) + '</p>' + padHTML(gate.v,gate.busy || w > 0) + '</div></div>';
+  return '<div class="body"><div class="gate"><span class="gate-i">' + I('lock') + '</span><h2>' + (set ? (gate.first ? 'Повторите код' : 'Придумайте код') : 'Введите код') + '</h2><p class="hint" role="status">' +
+    (w ? 'Пять ошибок подряд. Подождите ' + w + ' с.' : esc(gate.note || (gate.busy ? 'Проверяю…' : set ? (gate.first ? 'Те же четыре цифры ещё раз.' : 'Четыре цифры. Их будут вводить все, кто открывает сайт.') : 'Четыре цифры, чтобы открыть песни.'))) + '</p>' + padHTML(gate.v,gate.busy || w > 0) + '</div></div>';
 }
 function press(k){
   var sh = S.sheet, onGate = shut(), o = onGate ? gate : sh;
@@ -297,18 +323,40 @@ function press(k){
   else if((o.v || '').length < 4) o.v = (o.v || '') + k;
   if(o.v.length < 4) return;
   var code = o.v;
+  if(onGate && DISK.st.on && !(LOCK.active() && DISK.key())){
+    if(gate.mode === 'set' && !gate.first){gate.first = code;gate.v = '';return;}
+    if(gate.mode === 'set' && gate.first !== code){gate.first = '';gate.v = '';gate.note = 'Коды не совпали. Придумайте код заново.';return;}
+    if(gate.mode !== 'set' && gate.mode !== 'in') return;
+    gate.busy = true;
+    DISK.call({a:gate.mode,k:code}).then(function(a){
+      if(a.t) return enter(code,a.t).then(function(){gate.mode = '';});
+      if(a.e === 'wait') gate.note = 'Слишком много ошибок. Попробуйте через ' + a.s + ' мин.';
+      else if(a.e === 'kod'){LOCK.miss();gate.note = 'Код не подошёл. Попробуйте ещё раз.';}
+      else gate.mode = '';
+    }).catch(function(){gate.note = 'Нет связи с Google Диском. Попробуйте ещё раз.';}).then(function(){gate.busy = false;gate.v = '';gate.first = '';render();if(!LOCK.locked()) DISK.sync();});
+    return;
+  }
   if(onGate){
     gate.busy = true;
     LOCK.check(code).then(function(ok){
       gate.busy = false;gate.v = '';
-      if(ok) LOCK.open();else{LOCK.miss();gate.note = 'Код не подошёл. Попробуйте ещё раз.';}
+      if(ok){LOCK.open();DISK.sync();}else{LOCK.miss();gate.note = 'Код не подошёл. Попробуйте ещё раз.';}
       render();
     },function(){gate.busy = false;gate.v = '';gate.note = 'Проверить код не получилось. Обновите страницу.';render();});
     return;
   }
+  if(DISK.st.on && !sh.old){sh.old = code;sh.v = '';return;}
   if(!sh.first){sh.first = code;sh.v = '';return;}
   if(sh.first !== code){sh.first = '';sh.v = '';sh.note = 'Коды не совпали. Придумайте код заново.';return;}
   sh.busy = true;
+  if(DISK.st.on){
+    DISK.call({a:'new-kod',k:sh.old,n:code}).then(function(a){
+      if(a.t) return enter(code,a.t).then(function(){if(S.sheet === sh) S.sheet = null;render();toast('Код сменён');});
+      if(S.sheet === sh) S.sheet = {type:'kod',step:'set',v:'',note:a.e === 'wait' ? 'Слишком много ошибок. Попробуйте через ' + a.s + ' мин.' : 'Нынешний код не подошёл. Введите его ещё раз.'};
+      render();
+    }).catch(function(){if(S.sheet === sh) S.sheet = null;render();toast('Нет связи с Google Диском, код не сменён');});
+    return;
+  }
   LOCK.make(code).then(function(key){
     if(!LOCK.shared()) LOCK.setOwn(key);
     if(S.sheet === sh){S.sheet = {type:'kod',step:'done',key:key};render();}
@@ -336,7 +384,7 @@ function sheetHTML(){
   var sh = S.sheet;
   if(!sh){lastSheet = '';return '';}
   if(sh.type === 'menu') return sheetWrap('Песни',
-    '<div><button type="button" class="mi" data-act="import">' + I('imp') + 'Импорт песен</button>' + (S.songs.length ? '<button type="button" class="mi" data-act="export-all">' + I('share') + 'Экспорт всех песен</button>' : '') + '<button type="button" class="mi" data-act="storage">' + I('box') + 'Где хранятся песни</button><button type="button" class="mi" data-act="kod">' + I('lock') + '<span>Код входа<small>' + (LOCK.active() ? (LOCK.shared() ? 'Спрашивается у всех, кто открывает сайт' : 'Спрашивается на этом устройстве') : 'Не задан') + '</small></span></button>' + (LOCK.active() ? '<button type="button" class="mi" data-act="kod-close">' + I('x') + 'Выйти и закрыть на код</button>' : '') + '</div>' +
+    '<div><button type="button" class="mi" data-act="import">' + I('imp') + 'Импорт песен</button>' + (S.songs.length ? '<button type="button" class="mi" data-act="export-all">' + I('share') + 'Экспорт всех песен</button>' : '') + '<button type="button" class="mi" data-act="storage">' + I('box') + 'Где хранятся песни</button><button type="button" class="mi" data-act="kod">' + I('lock') + '<span>Код входа<small>' + (LOCK.active() ? (LOCK.shared() || DISK.st.on ? 'Спрашивается у всех, кто открывает сайт' : 'Спрашивается на этом устройстве') : 'Не задан') + '</small></span></button>' + (LOCK.active() ? '<button type="button" class="mi" data-act="kod-close">' + I('x') + 'Выйти и закрыть на код</button>' : '') + '</div>' +
     '<div><p class="hint" style="margin-bottom:8px">Цвет</p><div class="sw" role="group" aria-label="Цвет приложения">' + ACCENTS.map(function(a){return '<button type="button" data-act="accent" data-v="' + a[0] + '" style="--c:' + a[2] + '" aria-label="' + a[1] + '" aria-pressed="' + (S.accent === a[0]) + '"></button>';}).join('') + '</div></div>');
   if(sh.type === 'kod'){
     if(sh.step === 'done') return sheetWrap('Код входа',
@@ -346,10 +394,10 @@ function sheetHTML(){
       '<p class="hint">Запомните код. Подсмотреть его на сайте негде.</p>',
       '<button type="button" class="btn line" data-act="sheet-x">Готово</button><button type="button" class="btn pri grow" data-act="kod-copy">' + I('copy') + 'Скопировать строку</button>');
     if(sh.step === 'info') return sheetWrap('Код входа',
-      '<p>' + (LOCK.shared() ? 'Код спрашивается у всех, кто открывает сайт.' : 'Код спрашивается на этом устройстве, когда сайт открывают заново.') + '</p><p class="hint">Страница по ссылке на список открывается без кода, чтобы получатель мог скачать песни.</p>',
-      (LOCK.shared() ? '' : '<button type="button" class="btn line" data-act="kod-off">Убрать код</button>') + '<button type="button" class="btn pri grow" data-act="kod-new">Сменить код</button>');
-    return sheetWrap(sh.first ? 'Повторите код' : 'Придумайте код',
-      '<p class="hint kodnote">' + (sh.note ? esc(sh.note) : sh.first ? 'Те же четыре цифры ещё раз.' : 'Четыре цифры. Их будут вводить при входе на сайт.') + '</p>' + padHTML(sh.v || '',sh.busy));
+      '<p>' + (LOCK.shared() || DISK.st.on ? 'Код спрашивается у всех, кто открывает сайт. Если сменить его, остальным придётся ввести новый.' : 'Код спрашивается на этом устройстве, когда сайт открывают заново.') + '</p><p class="hint">Страница по ссылке на список открывается без кода, чтобы получатель мог скачать песни.</p>',
+      (LOCK.shared() || DISK.st.on ? '' : '<button type="button" class="btn line" data-act="kod-off">Убрать код</button>') + '<button type="button" class="btn pri grow" data-act="kod-new">Сменить код</button>');
+    return sheetWrap(sh.first ? 'Повторите код' : DISK.st.on && !sh.old ? 'Введите нынешний код' : 'Придумайте код',
+      '<p class="hint kodnote">' + (sh.note ? esc(sh.note) : sh.first ? 'Те же четыре цифры ещё раз.' : DISK.st.on && !sh.old ? 'Потом придумаете новый.' : 'Четыре цифры. Их будут вводить при входе на сайт.') + '</p>' + padHTML(sh.v || '',sh.busy));
   }
   if(sh.type === 'new') return sheetWrap('Новая песня',
     '<div><button type="button" class="mi" data-act="paste">' + I('paste') + '<span>Вставить готовый текст<small>Разложу на куплеты и припев</small></span></button><button type="button" class="mi" data-act="new">' + I('edit') + '<span>Написать с нуля</span></button><button type="button" class="mi" data-act="import">' + I('imp') + '<span>Импорт файлов .show</span></button></div>');
@@ -383,6 +431,11 @@ function sheetHTML(){
   if(sh.type === 'songmenu') return sheetWrap(song(S.cur).name,
     '<div><button type="button" class="mi" data-act="export-one">' + I('share') + 'Экспорт этой песни</button><button type="button" class="mi" data-act="dup">' + I('copy') + 'Сделать копию</button><button type="button" class="mi dng" data-act="del-one">' + I('trash') + 'Удалить песню</button></div>');
   if(sh.type === 'storage'){
+    if(DISK.st.on) return sheetWrap('Где хранятся песни',
+      '<p>Песни лежат в папке на Google Диске. Правки с сайта сохраняются в те же файлы, прежний вид песни остаётся в папке «Копии с сайта».</p>' +
+      '<dl class="kv"><dt>Песен</dt><dd>' + S.songs.length + '</dd><dt>Сверено с Диском</dt><dd>' + (DISK.st.at ? fmt(DISK.st.at) : 'ещё нет') + '</dd></dl>' +
+      '<p class="hint">Копия песен лежит и в этом браузере, поэтому список открывается без интернета. Списки песен хранятся только на этом устройстве.</p>',
+      '<button type="button" class="btn pri grow" data-act="disk-go">Сверить сейчас</button>');
     return sheetWrap('Где хранятся песни',
       '<p>Песни и списки хранятся в этом браузере, на этом устройстве. На другом телефоне их не будет, пока вы не перенесёте их файлом.</p>' +
       (S.store === 'mem' ? '<p class="warnbox">Этот браузер не даёт сайту ничего запоминать. Песни пропадут, когда вы закроете страницу. Перед уходом сделайте экспорт.</p>' : '') +
@@ -449,8 +502,8 @@ function atRoot(){return !S.sheet && !S.dialog && !S.sel && (S.screen === 'list'
 function render(){
   if(!ready) return;
   if(shut()){app.innerHTML = gateHTML();app.setAttribute('data-screen','gate');return;}
-  if(S.screen === 'list' && !S.songs.length && !S.sel) S.screen = 'first';
-  if(S.screen === 'first' && S.songs.length) S.screen = 'list';
+  if(S.screen === 'list' && !S.songs.length && !S.sel && !DISK.st.on) S.screen = 'first';
+  if(S.screen === 'first' && (S.songs.length || DISK.st.on)) S.screen = 'list';
   var keep = app.querySelector('.body'), top = keep ? keep.scrollTop : 0, scr = app.getAttribute('data-screen');
   var H = {first:firstHTML,song:songHTML,edit:editHTML,sets:setsHTML,set:setHTML,shared:sharedHTML};
   app.innerHTML = (H[S.screen] || listHTML)() + sheetHTML() + dialogHTML();
@@ -467,7 +520,7 @@ function toast(t,back){
 toastEl.addEventListener('click',function(e){
   if(!e.target.closest('[data-back]') || !S.trash) return;
   S.songs = S.trash.songs;S.lists = S.trash.lists;S.cur = S.trash.cur;S.curList = S.trash.curList;S.trash = null;
-  render();persist();toast('Вернул на место');
+  DISK.undrop();render();persist();toast('Вернул на место');
 });
 function keepTrash(){S.trash = {songs:S.songs.slice(),lists:JSON.parse(JSON.stringify(S.lists)),cur:S.cur,curList:S.curList};}
 
@@ -637,6 +690,8 @@ var A = {
   toggle:function(d){var i = S.sel.indexOf(d.id);if(i >= 0) S.sel.splice(i,1);else S.sel.push(d.id);},
   menu:function(){S.sheet = {type:'menu'};},
   key:function(d){press(d.v);},
+  'disk-go':function(){S.sheet = null;DISK.sync();},
+  'gate-go':function(){gate.mode = '';gate.note = '';},
   kod:function(){
     if(!LOCK.can()){S.sheet = null;toast('Этот браузер не умеет задавать код. Откройте сайт в другом.');return;}
     S.sheet = {type:'kod',step:LOCK.active() ? 'info' : 'set',v:''};
@@ -660,11 +715,14 @@ var A = {
     var s = {id:d.id,name:d.name.trim(),meta:(prev && prev.meta) || d.meta || {},parts:d.parts.map(function(p){var o = {id:p.id,g:p.g,text:p.text.replace(/\s+$/,'')};if(p.tr && p.tr.some(Boolean)) o.tr = p.tr.slice();return o;}),order:d.order.slice(),created:d.created,modified:Date.now()};
     if(s.parts.some(function(p){return p.tr;})) s.trLang = d.trLang;
     if(prev && prev.raw) s.raw = prev.raw;
+    if(prev && prev.file){s.file = prev.file;s.fm = prev.fm;s.src = prev.src;}
+    if(prev && prev.sid) s.sid = prev.sid;
     try{settle(s);}catch(e){toast('Сохранить не получилось: файл песни не удалось обновить');return false;}
     var i = S.songs.findIndex(function(x){return x.id === s.id;});
+    if(DISK.st.on && !(s.src && JSON.stringify(exportShow(s)) === s.src && fileName(s) === fileName(prev))) s.wait = 1;
     if(i >= 0) S.songs[i] = s;else S.songs.push(s);
     S.cur = s.id;S.draft = null;S.screen = 'song';
-    toast('Сохранено');
+    toast('Сохранено');DISK.pushSoon();
   },
   undo:function(){if(!stepBack('hist','redo')) return false;},
   redo:function(){if(!stepBack('redo','hist')) return false;},
@@ -688,11 +746,12 @@ var A = {
   dup:function(){
     var o = song(S.cur), s = JSON.parse(JSON.stringify(o));
     s.id = uid();s.name += ' (копия)';s.modified = Date.now();
+    delete s.sid;delete s.file;delete s.fm;delete s.src;if(DISK.st.on){s.wait = 1;DISK.pushSoon();}
     settle(s);S.songs.push(s);S.cur = s.id;S.sheet = null;toast('Копия создана');
   },
-  'del-one':function(){S.sheet = null;S.dialog = {title:'Удалить песню?',text:'«' + song(S.cur).name + '» пропадёт из списка. Сразу после удаления её можно вернуть кнопкой внизу, потом только из файла.',no:'Отмена',ok:'Удалить',act:'del-go',danger:true,ids:[S.cur]};},
-  'del-ask':function(){if(!S.sel.length) return false;S.dialog = {title:'Удалить ' + plural(S.sel.length,'песню','песни','песен') + '?',text:'Они пропадут из списка. Сразу после удаления их можно вернуть кнопкой внизу, потом только из файлов.',no:'Отмена',ok:'Удалить',act:'del-go',danger:true,ids:S.sel.slice()};},
-  'del-go':function(){var n = S.dialog.ids.length;keepTrash();removeSongs(S.dialog.ids);S.dialog = null;S.sel = null;S.screen = 'list';toast(n === 1 ? 'Песня удалена' : 'Удалено: ' + n,true);},
+  'del-one':function(){S.sheet = null;S.dialog = {title:'Удалить песню?',text:'«' + song(S.cur).name + '» пропадёт из списка' + (DISK.st.on ? ' у всех, а её файл уйдёт в корзину Google Диска.' : '. Сразу после удаления её можно вернуть кнопкой внизу, потом только из файла.'),no:'Отмена',ok:'Удалить',act:'del-go',danger:true,ids:[S.cur]};},
+  'del-ask':function(){if(!S.sel.length) return false;S.dialog = {title:'Удалить ' + plural(S.sel.length,'песню','песни','песен') + '?',text:DISK.st.on ? 'Они пропадут из списка у всех, а их файлы уйдут в корзину Google Диска.' : 'Они пропадут из списка. Сразу после удаления их можно вернуть кнопкой внизу, потом только из файлов.',no:'Отмена',ok:'Удалить',act:'del-go',danger:true,ids:S.sel.slice()};},
+  'del-go':function(){var n = S.dialog.ids.length;keepTrash();DISK.drop(S.songs.filter(function(s){return S.dialog.ids.indexOf(s.id) >= 0;}));removeSongs(S.dialog.ids);S.dialog = null;S.sel = null;S.screen = 'list';toast(n === 1 ? 'Песня удалена' : 'Удалено: ' + n,true);},
   'dlg-x':function(){S.dialog = null;},
   'import':function(){S.sheet = {type:'import',step:'pick'};},
   'dup-all':function(d){S.sheet.items.forEach(function(it){if(it.st === 'dup') it.choice = d.v;});},
@@ -710,9 +769,12 @@ var A = {
       if(it.st === 'dup' && it.choice === 'replace'){
         var i = S.songs.findIndex(function(s){return s.id === it.old;});
         if(it.song.id !== it.old) S.lists.forEach(function(l){l.ids = l.ids.map(function(id){return id === it.old ? it.song.id : id;});});
+        if(i >= 0 && S.songs[i].file){it.song.file = S.songs[i].file;it.song.fm = S.songs[i].fm;it.song.src = S.songs[i].src;}
+        if(DISK.st.on) it.song.wait = 1;
         if(i >= 0) S.songs[i] = it.song;else S.songs.push(it.song);
         r.replaced++;return;
       }
+      if(DISK.st.on) it.song.wait = 1;
       S.songs.push(it.song);
       if(it.st === 'new') r.added++;else r.both++;
     });
@@ -720,7 +782,7 @@ var A = {
       S.lists.unshift({id:uid(),name:sh.listName,ids:ids.filter(function(id,i){return ids.indexOf(id) === i;}),modified:Date.now()});
       r.list = sh.listName;
     }
-    S.sheet = {type:'import',step:'done',result:r,fromShared:!!sh.listName};
+    S.sheet = {type:'import',step:'done',result:r,fromShared:!!sh.listName};DISK.pushSoon();
     try{if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});}catch(e){}
   },
   'imp-fin':function(){if(S.sheet.fromShared) closeShared();S.sheet = null;S.screen = 'list';S.sort = 'new';S.q = '';}
@@ -893,6 +955,7 @@ DB.open().then(function(kind){S.store = kind;return DB.all();}).then(function(d)
   if(p.lastExport) S.lastExport = +p.lastExport || 0;
   setAccent(p.accent);
   Object.keys(d.kv).forEach(function(k){saved.kv[k] = JSON.stringify(d.kv[k]);});
+  if(DISK.st.on) DISK.load(d.kv.disk);
   var dr = d.kv.draft;
   if(dr && typeof dr === 'object' && Array.isArray(dr.parts) && Array.isArray(dr.order) && Array.isArray(dr.bl) && typeof dr.name === 'string'){
     S.draft = dr;S.screen = 'edit';
@@ -903,4 +966,8 @@ DB.open().then(function(kind){S.store = kind;return DB.all();}).then(function(d)
 },function(){S.store = 'mem';}).then(function(){
   ready = true;
   render();
+  DISK.sync();
 });
+/* вернулись на вкладку или появился интернет: сверяемся */
+document.addEventListener('visibilitychange',function(){if(ready && document.visibilityState === 'visible' && Date.now() - DISK.st.at > 60000) DISK.sync();});
+window.addEventListener('online',function(){if(ready) DISK.sync();});

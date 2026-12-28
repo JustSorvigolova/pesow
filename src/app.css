@@ -282,3 +282,8 @@ legend{padding:0;margin-bottom:8px;font-size:13px;color:var(--muted)}
 .keys button.soft{border-color:transparent;background:none}
 .keys button[disabled]{opacity:.45;cursor:default}
 .keys svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+/* ---------- Google Диск ---------- */
+.dline{display:flex;align-items:center;gap:8px;margin:0;padding:4px 16px 8px;font-size:13.5px;color:var(--muted)}
+.dline span{flex:1;min-width:0}
+.dline.bad{color:var(--warn);background:var(--warn-soft)}
+.dline.bad .tbtn{color:inherit;text-decoration:underline}
