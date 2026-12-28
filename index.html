@@ -1825,7 +1825,9 @@ app.addEventListener('keydown',function(e){
     if(mf){mf.focus();try{mf.setSelectionRange(pos,pos);}catch(err){}}
     return;
   }
-  if(e.key !== 'Escape') return;
+});
+document.addEventListener('keydown',function(e){
+  if(e.key !== 'Escape' || !ready || shut()) return;
   if(S.dialog){S.dialog = null;render();}
   else if(S.sheet){S.sheet = null;render();}
 });
