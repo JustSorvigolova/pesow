@@ -31,6 +31,7 @@ function I(n){
     note:'<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
     list:'<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17.5" r="1"/>',
     link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
+    lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/>',
     paste:'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3.5h6V5M9 11h6M9 15h4"/>'
   };
   return '<svg viewBox="0 0 24 24" aria-hidden="true">' + p[n] + '</svg>';
@@ -165,10 +166,10 @@ function sharedHTML(){
   var sh = S.shared;
   if(!sh) return listHTML();
   var songs = sh.songs;
-  return '<header class="bar"><h2>Список песен</h2><button type="button" class="tbtn" data-act="shared-x">' + (S.songs.length ? 'К моим песням' : 'Закрыть') + '</button></header>' +
+  return '<header class="bar"><h2>Список песен</h2><button type="button" class="tbtn" data-act="shared-x">' + (LOCK.locked() ? 'Войти' : S.songs.length ? 'К моим песням' : 'Закрыть') + '</button></header>' +
     '<div class="body"><div class="shared"><div><h3>' + esc(sh.name || 'Без названия') + '</h3><p class="sub">' + plural(songs.length,'песня','песни','песен') + '</p></div>' +
     '<ol class="slist">' + songs.map(function(s,i){return '<li><span class="num">' + (i + 1) + '</span><span><b>' + esc(s.name) + '</b><span>' + esc(firstLine(s)) + '</span></span></li>';}).join('') + '</ol>' +
-    '<div class="stack"><button type="button" class="btn pri wide" data-act="shared-dl" data-v="project">' + I('down') + 'Скачать для FreeShow</button><button type="button" class="btn line wide" data-act="shared-dl" data-v="show">Скачать песни по одной</button><button type="button" class="btn wide" data-act="shared-add">' + I('plus') + 'Добавить в мои песни</button></div>' +
+    '<div class="stack"><button type="button" class="btn pri wide" data-act="shared-dl" data-v="project">' + I('down') + 'Скачать для FreeShow</button><button type="button" class="btn line wide" data-act="shared-dl" data-v="show">Скачать песни по одной</button>' + (LOCK.locked() ? '' : '<button type="button" class="btn wide" data-act="shared-add">' + I('plus') + 'Добавить в мои песни</button>') + '</div>' +
     '<p class="hint">«Скачать для FreeShow» даёт один файл .project со всеми песнями в этом порядке. В FreeShow его открывают через импорт. В ссылке едут только слова и перевод, оформление слайдов FreeShow поставит своё.</p></div></div>';
 }
 function pickButtons(){
@@ -273,6 +274,48 @@ function editHTML(){
     '</form></div>';
 }
 
+/* ---------- вход по коду ---------- */
+var gate = {v:'',note:'',busy:false}, gateT = 0;
+function padHTML(v,off){
+  var d = off ? ' disabled' : '';
+  return '<div class="dots" role="status" aria-label="Введено цифр: ' + v.length + ' из 4">' + [0,1,2,3].map(function(i){return '<i' + (i < v.length ? ' class="on"' : '') + '></i>';}).join('') + '</div>' +
+    '<div class="keys">' + [1,2,3,4,5,6,7,8,9].map(function(n){return '<button type="button" data-act="key" data-v="' + n + '"' + d + '>' + n + '</button>';}).join('') +
+    '<span></span><button type="button" data-act="key" data-v="0"' + d + '>0</button><button type="button" class="soft" data-act="key" data-v="del" aria-label="Стереть цифру"' + d + '>' + I('back') + '</button></div>';
+}
+function gateHTML(){
+  var w = LOCK.wait();
+  clearTimeout(gateT);
+  if(w) gateT = setTimeout(render,1000);
+  return '<div class="body"><div class="gate"><span class="gate-i">' + I('lock') + '</span><h2>Введите код</h2><p class="hint" role="status">' +
+    (w ? 'Пять ошибок подряд. Подождите ' + w + ' с.' : esc(gate.note || 'Четыре цифры, чтобы открыть песни.')) + '</p>' + padHTML(gate.v,gate.busy || w > 0) + '</div></div>';
+}
+function press(k){
+  var sh = S.sheet, onGate = shut(), o = onGate ? gate : sh;
+  if(!o || o.busy || (onGate && LOCK.wait())) return;
+  o.note = '';
+  if(k === 'del') o.v = (o.v || '').slice(0,-1);
+  else if((o.v || '').length < 4) o.v = (o.v || '') + k;
+  if(o.v.length < 4) return;
+  var code = o.v;
+  if(onGate){
+    gate.busy = true;
+    LOCK.check(code).then(function(ok){
+      gate.busy = false;gate.v = '';
+      if(ok) LOCK.open();else{LOCK.miss();gate.note = 'Код не подошёл. Попробуйте ещё раз.';}
+      render();
+    },function(){gate.busy = false;gate.v = '';gate.note = 'Проверить код не получилось. Обновите страницу.';render();});
+    return;
+  }
+  if(!sh.first){sh.first = code;sh.v = '';return;}
+  if(sh.first !== code){sh.first = '';sh.v = '';sh.note = 'Коды не совпали. Придумайте код заново.';return;}
+  sh.busy = true;
+  LOCK.make(code).then(function(key){
+    if(!LOCK.shared()) LOCK.setOwn(key);
+    if(S.sheet === sh){S.sheet = {type:'kod',step:'done',key:key};render();}
+  },function(){if(S.sheet === sh) S.sheet = null;render();toast('Задать код не получилось');});
+}
+function shut(){return S.screen !== 'shared' && LOCK.locked();}
+
 /* ---------- окна снизу ---------- */
 function sheetWrap(title,body,foot){
   var key = S.sheet.type + (S.sheet.step || ''), cls = key === lastSheet ? '' : ' in';
@@ -293,8 +336,21 @@ function sheetHTML(){
   var sh = S.sheet;
   if(!sh){lastSheet = '';return '';}
   if(sh.type === 'menu') return sheetWrap('Песни',
-    '<div><button type="button" class="mi" data-act="import">' + I('imp') + 'Импорт песен</button>' + (S.songs.length ? '<button type="button" class="mi" data-act="export-all">' + I('share') + 'Экспорт всех песен</button>' : '') + '<button type="button" class="mi" data-act="storage">' + I('box') + 'Где хранятся песни</button></div>' +
+    '<div><button type="button" class="mi" data-act="import">' + I('imp') + 'Импорт песен</button>' + (S.songs.length ? '<button type="button" class="mi" data-act="export-all">' + I('share') + 'Экспорт всех песен</button>' : '') + '<button type="button" class="mi" data-act="storage">' + I('box') + 'Где хранятся песни</button><button type="button" class="mi" data-act="kod">' + I('lock') + '<span>Код входа<small>' + (LOCK.active() ? (LOCK.shared() ? 'Спрашивается у всех, кто открывает сайт' : 'Спрашивается на этом устройстве') : 'Не задан') + '</small></span></button>' + (LOCK.active() ? '<button type="button" class="mi" data-act="kod-close">' + I('x') + 'Выйти и закрыть на код</button>' : '') + '</div>' +
     '<div><p class="hint" style="margin-bottom:8px">Цвет</p><div class="sw" role="group" aria-label="Цвет приложения">' + ACCENTS.map(function(a){return '<button type="button" data-act="accent" data-v="' + a[0] + '" style="--c:' + a[2] + '" aria-label="' + a[1] + '" aria-pressed="' + (S.accent === a[0]) + '"></button>';}).join('') + '</div></div>');
+  if(sh.type === 'kod'){
+    if(sh.step === 'done') return sheetWrap('Код входа',
+      '<div class="okline"><i>' + I('check') + '</i><span>' + (LOCK.shared() ? 'Новый код готов' : 'Код задан на этом устройстве') + '</span></div>' +
+      '<p>' + (LOCK.shared() ? 'Пока действует прежний код. Чтобы сменить его для всех, скопируйте строку ниже и пришлите тому, кто ведёт сайт.' : 'Чтобы сайт спрашивал его у всех, скопируйте строку ниже и пришлите тому, кто ведёт сайт.') + ' Это не сам код, а его отпечаток.</p>' +
+      '<div class="linkbox" id="kod-text" tabindex="0">' + esc(sh.key) + '</div>' +
+      '<p class="hint">Запомните код. Подсмотреть его на сайте негде.</p>',
+      '<button type="button" class="btn line" data-act="sheet-x">Готово</button><button type="button" class="btn pri grow" data-act="kod-copy">' + I('copy') + 'Скопировать строку</button>');
+    if(sh.step === 'info') return sheetWrap('Код входа',
+      '<p>' + (LOCK.shared() ? 'Код спрашивается у всех, кто открывает сайт.' : 'Код спрашивается на этом устройстве, когда сайт открывают заново.') + '</p><p class="hint">Страница по ссылке на список открывается без кода, чтобы получатель мог скачать песни.</p>',
+      (LOCK.shared() ? '' : '<button type="button" class="btn line" data-act="kod-off">Убрать код</button>') + '<button type="button" class="btn pri grow" data-act="kod-new">Сменить код</button>');
+    return sheetWrap(sh.first ? 'Повторите код' : 'Придумайте код',
+      '<p class="hint kodnote">' + (sh.note ? esc(sh.note) : sh.first ? 'Те же четыре цифры ещё раз.' : 'Четыре цифры. Их будут вводить при входе на сайт.') + '</p>' + padHTML(sh.v || '',sh.busy));
+  }
   if(sh.type === 'new') return sheetWrap('Новая песня',
     '<div><button type="button" class="mi" data-act="paste">' + I('paste') + '<span>Вставить готовый текст<small>Разложу на куплеты и припев</small></span></button><button type="button" class="mi" data-act="new">' + I('edit') + '<span>Написать с нуля</span></button><button type="button" class="mi" data-act="import">' + I('imp') + '<span>Импорт файлов .show</span></button></div>');
   if(sh.type === 'paste') return sheetWrap('Вставить текст песни',
@@ -392,6 +448,7 @@ function dialogHTML(){
 function atRoot(){return !S.sheet && !S.dialog && !S.sel && (S.screen === 'list' || S.screen === 'sets' || S.screen === 'first');}
 function render(){
   if(!ready) return;
+  if(shut()){app.innerHTML = gateHTML();app.setAttribute('data-screen','gate');return;}
   if(S.screen === 'list' && !S.songs.length && !S.sel) S.screen = 'first';
   if(S.screen === 'first' && S.songs.length) S.screen = 'list';
   var keep = app.querySelector('.body'), top = keep ? keep.scrollTop : 0, scr = app.getAttribute('data-screen');
@@ -579,6 +636,15 @@ var A = {
   'sel-all':function(){var v = visible().map(function(s){return s.id;});S.sel = v.length && v.every(function(id){return S.sel.indexOf(id) >= 0;}) ? [] : v;},
   toggle:function(d){var i = S.sel.indexOf(d.id);if(i >= 0) S.sel.splice(i,1);else S.sel.push(d.id);},
   menu:function(){S.sheet = {type:'menu'};},
+  key:function(d){press(d.v);},
+  kod:function(){
+    if(!LOCK.can()){S.sheet = null;toast('Этот браузер не умеет задавать код. Откройте сайт в другом.');return;}
+    S.sheet = {type:'kod',step:LOCK.active() ? 'info' : 'set',v:''};
+  },
+  'kod-new':function(){S.sheet = {type:'kod',step:'set',v:''};},
+  'kod-off':function(){LOCK.setOwn('');S.sheet = null;toast('Код убран');},
+  'kod-copy':function(){copyText(S.sheet.key,'Строка скопирована');return false;},
+  'kod-close':function(){S.sheet = null;LOCK.close();gate.v = '';gate.note = '';},
   'song-menu':function(){S.sheet = {type:'songmenu'};},
   storage:function(){S.sheet = {type:'storage'};},
   'sheet-x':function(){S.sheet = null;},
@@ -722,6 +788,13 @@ app.addEventListener('change',function(e){
 });
 app.addEventListener('submit',function(e){e.preventDefault();});
 document.addEventListener('keydown',function(e){
+  if(!ready || e.ctrlKey || e.metaKey || e.altKey) return;
+  var pad = shut() || (S.sheet && S.sheet.type === 'kod' && S.sheet.step === 'set');
+  if(!pad || !(/^[0-9]$/.test(e.key) || e.key === 'Backspace')) return;
+  e.preventDefault();press(e.key === 'Backspace' ? 'del' : e.key);render();
+});
+document.addEventListener('keydown',function(e){
+  if(shut()) return;
   if(!(e.ctrlKey || e.metaKey) || e.altKey || e.code !== 'KeyZ' || S.screen !== 'edit' || !S.draft || S.sheet || S.dialog) return;
   e.preventDefault();
   if(stepBack(e.shiftKey ? 'redo' : 'hist',e.shiftKey ? 'hist' : 'redo')){render();persistSoon();}
@@ -760,7 +833,7 @@ app.addEventListener('contextmenu',function(e){if(e.target.closest('.row')) e.pr
 /* кнопка «Назад» телефона закрывает окно или возвращает на шаг, а не уводит с сайта */
 window.addEventListener('popstate',function(){
   guard = false;
-  if(!ready || atRoot()) return;
+  if(!ready || shut() || atRoot()) return;
   if(S.dialog) S.dialog = null;
   else if(S.sheet) S.sheet = null;
   else if(S.sel) S.sel = null;
@@ -821,7 +894,7 @@ DB.open().then(function(kind){S.store = kind;return DB.all();}).then(function(d)
   var dr = d.kv.draft;
   if(dr && typeof dr === 'object' && Array.isArray(dr.parts) && Array.isArray(dr.order) && Array.isArray(dr.bl) && typeof dr.name === 'string'){
     S.draft = dr;S.screen = 'edit';
-    setTimeout(function(){toast('Открыл правку, которую вы не закончили');},300);
+    setTimeout(function(){if(!shut()) toast('Открыл правку, которую вы не закончили');},300);
     return false;
   }
   return openSharedFromHash();
