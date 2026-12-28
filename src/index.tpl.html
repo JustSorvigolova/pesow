@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Песни .show</title>
+<meta name="claude:search" content="Сайт для телефона, который работает с песнями в формате .show из FreeShow. В нём список песен с поиском, правка слов и перевода блоками, вставка текста с разбором на куплеты, списки песен со ссылкой, импорт и экспорт файлов .show и .project. Светлая и тёмная тема. Песенник, song library.">
+<meta name="description" content="Песни в формате .show из FreeShow: список, правка слов, списки, импорт и экспорт.">
+<meta name="theme-color" content="#FBFCFA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121A18" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B6E5F'/%3E%3Cpath d='M26 44V20l20-4v24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21' cy='44' r='5' fill='%23fff'/%3E%3Ccircle cx='41' cy='40' r='5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,500&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*{{app.css}}*/
+</style>
+</head>
+<body>
+<div class="shell">
+  <div id="app"><p class="loading">Открываю песни…</p></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <input class="sr" type="file" id="pick-files" multiple tabindex="-1" aria-label="Выбрать файлы .show">
+  <input class="sr" type="file" id="pick-folder" multiple webkitdirectory tabindex="-1" aria-label="Выбрать папку с песнями">
+</div>
+<noscript><p style="padding:24px">Этому сайту нужен JavaScript. Включите его в настройках браузера.</p></noscript>
+<script>
+/*{{format.js}}*/
+</script>
+<script>
+/*{{store.js}}*/
+</script>
+<script>
+/*{{app.js}}*/
+</script>
+</body>
+</html>
