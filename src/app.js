@@ -439,7 +439,7 @@ function sheetHTML(){
   var sh = S.sheet;
   if(!sh){lastSheet = '';return '';}
   if(sh.type === 'menu') return sheetWrap('Песни',
-    '<div><button type="button" class="mi" data-act="import">' + I('imp') + 'Импорт песен</button>' + (S.songs.length ? '<button type="button" class="mi" data-act="export-all">' + I('share') + 'Экспорт всех песен</button>' : '') + '<button type="button" class="mi" data-act="storage">' + I('box') + 'Где хранятся песни</button><button type="button" class="mi" data-act="kod">' + I('lock') + '<span>Код входа<small>' + (LOCK.active() ? (LOCK.shared() || DISK.st.on ? 'Спрашивается у всех, кто открывает сайт' : 'Спрашивается на этом устройстве') : 'Не задан') + '</small></span></button>' + (LOCK.active() ? '<button type="button" class="mi" data-act="kod-close">' + I('x') + 'Выйти и закрыть на код</button>' : '') + '</div>' +
+    '<div><button type="button" class="mi" data-act="import">' + I('imp') + 'Импорт песен</button>' + (S.songs.length ? '<button type="button" class="mi" data-act="export-all">' + I('share') + 'Экспорт всех песен</button>' : '') + '<button type="button" class="mi" data-act="storage">' + I('box') + 'Где хранятся песни</button><button type="button" class="mi" data-act="kod">' + I('lock') + '<span>Код входа<small>' + (LOCK.active() ? (LOCK.shared() || DISK.st.on ? 'Спрашивается у всех, кто открывает сайт' : 'Спрашивается на этом устройстве') : 'Не задан') + '</small></span></button>' + (DISK.st.on ? '<button type="button" class="mi" data-act="pas-open">' + I('trash') + '<span>Пароль для удаления<small>' + (DISK.st.pas ? 'Задан. Спрашивается при каждом удалении' : DISK.st.pas === false ? 'Не задан. Удалять песни пока нельзя' : 'Нужен, чтобы удалить песню') + '</small></span></button>' : '') + (LOCK.active() ? '<button type="button" class="mi" data-act="kod-close">' + I('x') + 'Выйти и закрыть на код</button>' : '') + '</div>' +
     '<div><p class="hint" style="margin-bottom:8px">Тема</p><div class="seg three" role="group" aria-label="Тема">' + THEMES.map(function(a){return '<button type="button" data-act="theme" data-v="' + a[0] + '" aria-pressed="' + (themeGet() === a[0]) + '">' + a[1] + '</button>';}).join('') + '</div></div>' +
     '<div><p class="hint" style="margin-bottom:8px">Цвет</p><div class="sw" role="group" aria-label="Цвет приложения">' + ACCENTS.map(function(a){return '<button type="button" data-act="accent" data-v="' + a[0] + '" style="--c:' + a[2] + '" aria-label="' + a[1] + '" aria-pressed="' + (S.accent === a[0]) + '"></button>';}).join('') + '</div></div>');
   if(sh.type === 'kod'){
@@ -454,6 +454,17 @@ function sheetHTML(){
       DISK.st.on ? '<button type="button" class="btn pri grow" data-act="sheet-x">Понятно</button>' : (LOCK.shared() ? '' : '<button type="button" class="btn line" data-act="kod-off">Убрать код</button>') + '<button type="button" class="btn pri grow" data-act="kod-new">Сменить код</button>');
     return sheetWrap(sh.first ? 'Повторите код' : 'Придумайте код',
       '<p class="hint kodnote">' + (sh.note ? esc(sh.note) : sh.first ? 'Те же четыре цифры ещё раз.' : 'Четыре цифры. Их будут вводить при входе на сайт.') + '</p>' + padHTML(sh.v || '',sh.busy));
+  }
+  if(sh.type === 'pas'){
+    if(DISK.st.pas !== false) return sheetWrap('Пароль для удаления',
+      '<p>Песню можно удалить только с этим паролем. Сайт спрашивает его при каждом удалении и нигде не хранит.</p><p class="hint">Сменить пароль может только владелец папки, из своего аккаунта Google.</p>',
+      '<button type="button" class="btn pri grow" data-act="sheet-x">Понятно</button>');
+    return sheetWrap('Придумайте пароль для удаления',
+      '<p>Без этого пароля никто не сможет удалить песню с сайта. Задаётся он один раз. Потом сменить его сможет только владелец папки, из своего аккаунта Google.</p>' +
+      '<div class="field"><label for="pas-1">Пароль, от 4 знаков</label><input id="pas-1" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" value="' + esc(sh.p1 || '') + '"' + (sh.busy ? ' disabled' : '') + '></div>' +
+      '<div class="field"><label for="pas-2">Ещё раз</label><input id="pas-2" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" value="' + esc(sh.p2 || '') + '"' + (sh.busy ? ' disabled' : '') + '></div>' +
+      (sh.err ? '<p class="err" role="alert">' + esc(sh.err) + '</p>' : '') + '<p class="hint">Запомните пароль. Подсмотреть его на сайте негде.</p>',
+      '<button type="button" class="btn line" data-act="sheet-x">Отмена</button><button type="button" class="btn pri grow" data-act="pas-set"' + (sh.busy ? ' disabled' : '') + '>' + (sh.busy ? 'Сохраняю…' : 'Задать пароль') + '</button>');
   }
   if(sh.type === 'new') return sheetWrap('Новая песня',
     '<div><button type="button" class="mi" data-act="paste">' + I('paste') + '<span>Вставить готовый текст<small>Разложу на куплеты и припев</small></span></button><button type="button" class="mi" data-act="new">' + I('edit') + '<span>Написать с нуля</span></button><button type="button" class="mi" data-act="import">' + I('imp') + '<span>Импорт файлов .show</span></button></div>');
@@ -552,7 +563,10 @@ function sheetHTML(){
 function dialogHTML(){
   var d = S.dialog;
   if(!d) return '';
-  return '<button type="button" class="scrim top" data-act="dlg-x" aria-label="Закрыть" tabindex="-1"></button><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">' + esc(d.title) + '</h3><p>' + esc(d.text) + '</p><div class="act"><button type="button" class="btn line" data-act="dlg-x">' + esc(d.no) + '</button><button type="button" class="btn ' + (d.danger ? 'dng fill' : 'pri') + '" data-act="' + d.act + '">' + esc(d.ok) + '</button></div></div>';
+  /* d.pas: окно спрашивает пароль для удаления; он живёт только в этом окне и уходит в скрипт Диска */
+  var field = d.pas ? '<div class="field"><label for="dlg-p">Пароль для удаления</label><input id="dlg-p" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" value="' + esc(d.p || '') + '"' + (d.busy ? ' disabled' : '') + '></div>' : '';
+  return '<button type="button" class="scrim top" data-act="dlg-x" aria-label="Закрыть" tabindex="-1"></button><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h3 id="dlg-t">' + esc(d.title) + '</h3><p>' + esc(d.text) + '</p>' + field + (d.err ? '<p class="err" role="alert">' + esc(d.err) + '</p>' : '') +
+    '<div class="act"><button type="button" class="btn line" data-act="dlg-x">' + esc(d.no) + '</button><button type="button" class="btn ' + (d.danger ? 'dng fill' : 'pri') + '" data-act="' + d.act + '"' + (d.busy ? ' disabled' : '') + '>' + esc(d.busy ? 'Удаляю…' : d.ok) + '</button></div></div>';
 }
 function atRoot(){return !S.sheet && !S.dialog && !S.sel && (S.screen === 'list' || S.screen === 'sets' || S.screen === 'first');}
 function render(){
@@ -570,14 +584,33 @@ function render(){
   if(!atRoot() && !guard){try{history.pushState({g:1},'');guard = true;}catch(e){}}
 }
 function toast(t,back){
+  /* то, что можно вернуть, живёт только пока видна кнопка «Вернуть»: вместе с ним забывается и пароль */
+  if(!back) S.trash = null;
   toastEl.innerHTML = '<span>' + esc(t) + (back ? '<button type="button" data-back="1">Вернуть</button>' : '') + '</span>';
   clearTimeout(toastT);
-  toastT = setTimeout(function(){toastEl.innerHTML = '';},back ? 7000 : Math.max(2600,t.length * 55));
+  toastT = setTimeout(function(){toastEl.innerHTML = '';if(back) S.trash = null;},back ? 7000 : Math.max(2600,t.length * 55));
 }
 toastEl.addEventListener('click',function(e){
-  if(!e.target.closest('[data-back]') || !S.trash) return;
-  S.songs = S.trash.songs;S.lists = S.trash.lists;S.cur = S.trash.cur;S.curList = S.trash.curList;S.trash = null;
-  DISK.undrop();render();persist();toast('Вернул на место');
+  var t = S.trash;
+  if(!e.target.closest('[data-back]') || !t) return;
+  S.trash = null;
+  if(!t.files){
+    S.songs = t.songs;S.lists = t.lists;S.cur = t.cur;S.curList = t.curList;
+    render();persist();toast('Вернул на место');
+    return;
+  }
+  /* песни с Диска: сначала скрипт достаёт файлы из корзины, потом они возвращаются в список */
+  toast('Возвращаю…');
+  DISK.del(t.files,t.p,true).then(function(r){
+    if(!r.ok) throw new Error('srv');
+    var ids = t.gone.map(function(s){return s.id;});
+    t.gone.forEach(function(s){if(!song(s.id)) S.songs.push(s);});
+    S.lists.forEach(function(l){
+      var o = t.lists.filter(function(x){return x.id === l.id;})[0];
+      if(o && o.ids.filter(function(id){return ids.indexOf(id) < 0;}).join('\u0001') === l.ids.join('\u0001')) l.ids = o.ids;
+    });
+    render();persist();toast('Вернул на место');
+  }).catch(function(){toast('Вернуть не получилось. Файл лежит в корзине Google Диска, оттуда его вернёт владелец папки.');});
 });
 function keepTrash(){S.trash = {songs:S.songs.slice(),lists:JSON.parse(JSON.stringify(S.lists)),cur:S.cur,curList:S.curList};}
 
@@ -646,6 +679,22 @@ function removeSongs(ids){
   S.lists.forEach(function(l){l.ids = l.ids.filter(function(id){return ids.indexOf(id) < 0;});});
 }
 function touch(l){l.modified = Date.now();}
+/* удаление песен. С Диском: только с паролем, который проверяет скрипт владельца папки */
+function noPas(){return {title:'Пароль для удаления не задан',text:'Удалить песню можно только с паролем. Сначала придумайте его.',no:'Отмена',ok:'Задать пароль',act:'pas-open'};}
+function askDel(ids){
+  var list = ids.map(song).filter(Boolean), one = list.length === 1;
+  if(!list.length) return false;
+  var title = one ? 'Удалить песню?' : 'Удалить ' + plural(list.length,'песню','песни','песен') + '?';
+  if(!DISK.st.on){
+    S.dialog = {title:title,text:one ? '«' + list[0].name + '» пропадёт из списка. Сразу после удаления её можно вернуть кнопкой внизу, потом только из файла.' : 'Они пропадут из списка. Сразу после удаления их можно вернуть кнопкой внизу, потом только из файлов.',no:'Отмена',ok:'Удалить',act:'del-go',danger:true,ids:ids};
+    return;
+  }
+  if(list.some(function(s){return !s.file || s.wait;})){toast((one ? 'Эта песня' : 'Часть песен') + ' ещё не сохранена на Диске. Удалить можно после сохранения.');return;}
+  if(list.length > 50){toast('За один раз можно удалить не больше 50 песен. Сейчас выбрано: ' + list.length + '.');return;}
+  if(DISK.st.pas === false){S.dialog = noPas();return;}
+  S.dialog = {title:title,text:(one ? '«' + list[0].name + '» пропадёт из списка у всех, а её файл уйдёт' : 'Они пропадут из списка у всех, а их файлы уйдут') + ' в корзину Google Диска.',no:'Отмена',ok:'Удалить',act:'del-go',danger:true,ids:ids,pas:true,p:''};
+  return 'focus:dlg-p';
+}
 function review(items){
   var batch = {};
   items.forEach(function(it){
@@ -871,9 +920,59 @@ var A = {
     delete s.sid;delete s.file;delete s.fm;delete s.src;if(DISK.st.on){s.wait = 1;DISK.pushSoon();}
     settle(s);S.songs.push(s);S.cur = s.id;S.sheet = null;toast('Копия создана');
   },
-  'del-one':function(){S.sheet = null;S.dialog = {title:'Удалить песню?',text:'«' + song(S.cur).name + '» пропадёт из списка' + (DISK.st.on ? ' у всех, а её файл уйдёт в корзину Google Диска.' : '. Сразу после удаления её можно вернуть кнопкой внизу, потом только из файла.'),no:'Отмена',ok:'Удалить',act:'del-go',danger:true,ids:[S.cur]};},
-  'del-ask':function(){if(!S.sel.length) return false;S.dialog = {title:'Удалить ' + plural(S.sel.length,'песню','песни','песен') + '?',text:DISK.st.on ? 'Они пропадут из списка у всех, а их файлы уйдут в корзину Google Диска.' : 'Они пропадут из списка. Сразу после удаления их можно вернуть кнопкой внизу, потом только из файлов.',no:'Отмена',ok:'Удалить',act:'del-go',danger:true,ids:S.sel.slice()};},
-  'del-go':function(){var n = S.dialog.ids.length;keepTrash();DISK.drop(S.songs.filter(function(s){return S.dialog.ids.indexOf(s.id) >= 0;}));removeSongs(S.dialog.ids);S.dialog = null;S.sel = null;S.screen = 'list';toast(n === 1 ? 'Песня удалена' : 'Удалено: ' + n,true);},
+  'del-one':function(){S.sheet = null;return askDel([S.cur]);},
+  'del-ask':function(){if(!S.sel.length) return false;return askDel(S.sel.slice());},
+  'del-go':function(){
+    var d = S.dialog, ids = d.ids, n = ids.length;
+    if(!d.pas){
+      keepTrash();removeSongs(ids);S.dialog = null;S.sel = null;S.screen = 'list';toast(n === 1 ? 'Песня удалена' : 'Удалено: ' + n,true);
+      return;
+    }
+    if(d.busy) return false;
+    if(!d.p){d.err = 'Введите пароль для удаления.';return 'focus:dlg-p';}
+    var gone = S.songs.filter(function(s){return ids.indexOf(s.id) >= 0;}), files = gone.map(function(s){return s.file;}), p = d.p;
+    function stop(msg){
+      d.busy = false;d.p = '';
+      if(S.dialog !== d){toast(msg);return;}
+      d.err = msg;render();
+      var f = document.getElementById('dlg-p');if(f) f.focus();
+    }
+    d.busy = true;d.err = '';
+    DISK.del(files,p).then(function(r){
+      if(r.ok){
+        S.trash = {gone:gone,lists:JSON.parse(JSON.stringify(S.lists)),files:files,p:p};
+        removeSongs(ids);
+        if(S.dialog === d){S.dialog = null;S.sel = null;S.screen = 'list';}
+        else{if(S.sel) S.sel = S.sel.filter(function(id){return !!song(id);});if(S.screen === 'song' && !song(S.cur)) S.screen = 'list';}
+        toast(n === 1 ? 'Песня удалена' : 'Удалено: ' + n,true);
+        render();persist();
+      }
+      else if(r.e === 'nopas'){if(S.dialog === d){S.dialog = noPas();render();}}
+      else stop(r.e === 'pas' ? 'Пароль не подошёл.' : r.e === 'wait' ? 'Слишком много ошибок. Попробуйте через ' + r.s + ' мин.' : 'Удалить не получилось. Попробуйте ещё раз.');
+    },function(e){
+      if(e && e.message === 'key'){S.dialog = null;gate.mode = '';toast('Код сменили. Введите новый.');render();return;}
+      stop('Нет связи с Google Диском. Ничего не удалено.');
+    });
+  },
+  'pas-open':function(){S.dialog = null;S.sheet = {type:'pas',p1:'',p2:''};if(DISK.st.pas === false) return 'focus:pas-1';},
+  'pas-set':function(){
+    var sh = S.sheet;
+    if(sh.busy) return false;
+    if(sh.p1.length < 4){sh.err = 'Пароль слишком короткий: нужно от 4 знаков.';return 'focus:pas-1';}
+    if(sh.p1 !== sh.p2){sh.err = 'Пароли не совпали. Введите второй ещё раз.';sh.p2 = '';return 'focus:pas-2';}
+    sh.busy = true;sh.err = '';
+    DISK.setPas(sh.p1).then(function(r){
+      if(r.ok || r.e === 'have'){
+        if(S.sheet === sh) S.sheet = null;
+        toast(r.ok ? 'Пароль для удаления задан' : 'Пароль уже задан. Сменить его может только владелец папки.');
+      }else{sh.busy = false;sh.err = 'Задать пароль не получилось. Попробуйте ещё раз.';}
+      render();
+    },function(e){
+      if(e && e.message === 'key'){S.sheet = null;gate.mode = '';toast('Код сменили. Введите новый.');}
+      else{sh.busy = false;sh.err = 'Нет связи с Google Диском. Пароль не задан.';}
+      render();
+    });
+  },
   'dlg-x':function(){S.dialog = null;},
   'import':function(){S.sheet = {type:'import',step:'pick'};},
   'dup-all':function(d){S.sheet.items.forEach(function(it){if(it.st === 'dup') it.choice = d.v;});},
@@ -927,6 +1026,8 @@ app.addEventListener('input',function(e){
   var t = e.target;
   if(t.id === 'q'){S.q = t.value;document.getElementById('rows').innerHTML = rowsHTML();return;}
   if(t.id === 'paste-text' && S.sheet){S.sheet.text = t.value;return;}
+  if(t.id === 'dlg-p' && S.dialog){S.dialog.p = t.value;return;}
+  if((t.id === 'pas-1' || t.id === 'pas-2') && S.sheet){S.sheet[t.id === 'pas-1' ? 'p1' : 'p2'] = t.value;return;}
   if(t.id === 'set-name'){var cl = listOf(S.curList);if(cl){cl.name = t.value;touch(cl);persistSoon();}return;}
   if(!S.draft) return;
   persistSoon();
@@ -1013,6 +1114,12 @@ document.addEventListener('keydown',function(e){
 });
 app.addEventListener('keydown',function(e){
   var kt = e.target;
+  if(e.key === 'Enter' && (kt.id === 'dlg-p' || kt.id === 'pas-2')){
+    e.preventDefault();
+    var go = app.querySelector(kt.id === 'dlg-p' ? '.dlg .act [data-act="del-go"]' : '[data-act="pas-set"]');
+    if(go) go.click();
+    return;
+  }
   if(e.key === 'Backspace' && kt.dataset && kt.dataset.bt && S.draft && +kt.dataset.bt > 0 && kt.selectionStart === 0 && kt.selectionEnd === 0){
     var bl = S.draft.bl, i = +kt.dataset.bt, a = bl[i - 1], b = bl[i], pos = a.t.length + (a.t && b.t ? 1 : 0);
     e.preventDefault();

@@ -254,6 +254,7 @@ legend{padding:0;margin-bottom:8px;font-size:13px;color:var(--muted)}
 .dlg{position:absolute;z-index:8;left:24px;right:24px;top:50%;transform:translateY(-50%);background:var(--surface);border-radius:20px;padding:20px;display:grid;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 .dlg h3{margin:0;font-size:18px}
 .dlg p{margin:0;color:var(--muted);font-size:15px}
+.dlg p.err,.sheet p.err{margin:0;color:var(--danger);font-size:14px}
 .dlg .act{display:flex;gap:10px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
 .scrim.top{z-index:7}
 #toast{position:absolute;z-index:9;left:16px;right:16px;bottom:144px;display:flex;justify-content:center;pointer-events:none}

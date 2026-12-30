@@ -5,7 +5,7 @@
    ========================================================================== */
 var DISK_URL = 'https://script.google.com/macros/s/AKfycbxeo1fOppQPGURhnHuawcoUiAmuLpAEASVN_jflWW-62T2S4KwXuZqAezyiO3SGHW939A/exec';
 var DISK = (function(){
-  var LS = 'pesni-show:key', st = {on:!!DISK_URL,s:'idle',done:0,total:0,at:0,wait:0,net:true}, busy = false, again = false, pushT = 0, dels = [], skip = {}, mem = '';
+  var LS = 'pesni-show:key', st = {on:!!DISK_URL,s:'idle',done:0,total:0,at:0,wait:0,net:true,pas:null}, busy = false, again = false, pushT = 0, skip = {}, mem = '';
   function key(){try{return localStorage.getItem(LS) || mem;}catch(e){return mem;}}
   function setKey(k){mem = k;try{if(k) localStorage.setItem(LS,k);else localStorage.removeItem(LS);}catch(e){}}
   /* тело уходит как простой текст: на такой запрос браузер не просит у Google отдельного разрешения */
@@ -47,10 +47,11 @@ var DISK = (function(){
     busy = true;st.s = 'load';st.done = st.total = 0;refresh();
     return push().then(function(){return auth({a:'list'});}).then(function(r){
       if(!r.l) throw new Error('srv');
+      /* задан ли пароль для удаления: старый скрипт об этом не говорит */
+      st.pas = typeof r.pas === 'boolean' ? r.pas : null;
       var live = {}, need = [];
       r.l.forEach(function(f){
         live[f.i] = 1;
-        if(dels.some(function(d){return d.i === f.i;})) return;
         var s = S.songs.filter(function(x){return x.file === f.i;})[0];
         if(s ? s.fm !== f.m && !s.wait : skip[f.i] !== f.m) need.push(f);
       });
@@ -86,7 +87,7 @@ var DISK = (function(){
   }
   /* отправка правок по одной; не ушедшие остаются в очереди и уходят при следующей сверке */
   function push(){
-    var s = S.songs.filter(function(x){return x.wait;})[0], d = dels.filter(function(x){return Date.now() - x.at > 8000;})[0];
+    var s = S.songs.filter(function(x){return x.wait;})[0];
     st.wait = S.songs.filter(function(x){return x.wait;}).length;
     if(s){
       var x = JSON.stringify(exportShow(s)), q = s.file ? {a:'put',i:s.file,o:s.src,x:x,n:fileName(s)} : {a:'add',x:x,n:fileName(s)};
@@ -94,7 +95,6 @@ var DISK = (function(){
         var cur = song(s.id);
         if(r.i){
           if(cur) swap(copyOf(cur,{file:r.i,fm:r.m,src:x,sid:cur.sid || cur.id,wait:cur === s ? undefined : 1}));
-          else dels.push({i:r.i,at:0});
         }else if(r.e === 'old' || r.e === 'gone'){
           /* на Диске песню успели изменить: обе версии остаются */
           if(cur){
@@ -113,7 +113,6 @@ var DISK = (function(){
         return push();
       });
     }
-    if(d) return auth({a:'del',i:d.i}).then(function(){dels = dels.filter(function(x){return x !== d;});changed();return push();});
     return Promise.resolve();
   }
   function pushSoon(ms){
@@ -126,8 +125,10 @@ var DISK = (function(){
     },ms || 300);
   }
   return {st:st,call:call,key:key,setKey:setKey,sync:sync,pushSoon:pushSoon,
-    drop:function(list){list.forEach(function(s){if(s.file) dels.push({i:s.file,at:Date.now()});});pushSoon(8500);},
-    undrop:function(){dels = dels.filter(function(d){return !S.songs.some(function(s){return s.file === d.i;});});},
-    save:function(){return {dels:dels,skip:skip};},
-    load:function(o){if(o && typeof o === 'object'){if(Array.isArray(o.dels)) dels = o.dels;if(o.skip && typeof o.skip === 'object') skip = o.skip;}}};
+    /* удаление только с паролем: его проверяет скрипт, сайт пароль не хранит. Файлы уходят в корзину Диска сразу,
+       back = вернуть их оттуда. Очереди удалений нет: без ответа скрипта ничего не удаляется. */
+    setPas:function(p){return auth({a:'pas',p:p}).then(function(r){if(r.ok || r.e === 'have') st.pas = true;return r;});},
+    del:function(files,p,back){return auth({a:back ? 'unrm' : 'rm',i:files,p:p}).then(function(r){if(r.e === 'nopas') st.pas = false;return r;});},
+    save:function(){return {skip:skip};},
+    load:function(o){if(o && typeof o === 'object' && o.skip && typeof o.skip === 'object') skip = o.skip;}};
 })();
