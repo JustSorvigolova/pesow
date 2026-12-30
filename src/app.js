@@ -44,7 +44,7 @@ function plural(n,a,b,c){var m = n % 100, k = n % 10;return n + ' ' + (m > 10 &&
 function safeName(t){return String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim();}
 
 /* ---------- состояние ---------- */
-var S = {screen:'list',songs:[],lists:[],q:'',sort:'name',sel:null,cur:null,curList:null,from:'list',reorder:false,accent:'blue',per:2,store:'mem',draft:null,sheet:null,dialog:null,lastExport:0,shared:null,trash:null};
+var S = {screen:'list',songs:[],lists:[],q:'',mode:'blocks',sort:'name',sel:null,cur:null,curList:null,from:'list',reorder:false,accent:'blue',per:2,store:'mem',draft:null,sheet:null,dialog:null,lastExport:0,shared:null,trash:null};
 var app = document.getElementById('app'), toastEl = document.getElementById('toast');
 var lastSheet = '', toastT = 0, lpT = 0, lpFired = false, ready = false, guard = false;
 var IN_FRAME = (function(){try{return window.top !== window.self;}catch(e){return true;}})();
@@ -55,7 +55,7 @@ function listSongs(l){return l.ids.map(song).filter(Boolean);}
 function labels(s){
   var tot = {}, cnt = {}, out = {};
   s.parts.forEach(function(p){tot[p.g] = (tot[p.g] || 0) + 1;});
-  s.parts.forEach(function(p){cnt[p.g] = (cnt[p.g] || 0) + 1;out[p.id] = gOf(p.g).n + (tot[p.g] > 1 ? ' ' + cnt[p.g] : '');});
+  s.parts.forEach(function(p){cnt[p.g] = (cnt[p.g] || 0) + 1;out[p.id] = gOf(p.g).n + (tot[p.g] > 1 ? ' (' + cnt[p.g] + ')' : '');});
   return out;
 }
 function firstLine(s){for(var i = 0;i < s.parts.length;i++){if(s.parts[i].g !== 'intro' && s.parts[i].text.trim()) return s.parts[i].text.trim().split('\n')[0];}return s.parts[0] ? s.parts[0].text.split('\n')[0] : '';}
@@ -83,7 +83,7 @@ function persist(){
   var puts = [], dels = [], seen = {}, kv = {};
   S.songs.forEach(function(s){seen[s.id] = 1;if(saved.songs.get(s.id) !== s) puts.push(s);});
   saved.songs.forEach(function(_,id){if(!seen[id]) dels.push(id);});
-  var cur = {lists:S.lists,prefs:{sort:S.sort,accent:S.accent,per:S.per,lastExport:S.lastExport},draft:draftForSave()};
+  var cur = {lists:S.lists,prefs:{mode:S.mode,sort:S.sort,accent:S.accent,per:S.per,lastExport:S.lastExport},draft:draftForSave()};
   if(DISK.st.on) cur.disk = DISK.save();
   Object.keys(cur).forEach(function(k){var j = JSON.stringify(cur[k]);if(saved.kv[k] !== j){kv[k] = JSON.parse(j);saved.kv[k] = j;}});
   if(!puts.length && !dels.length && !Object.keys(kv).length) return;
@@ -259,6 +259,7 @@ function dedupe(d){
   });
   d.order = d.order.map(function(id){return map[id] || id;});
 }
+var TAGS = ['verse','Verse 2','Verse 3','chorus','pre_chorus','bridge','End','intro','outro','tag','break'];
 /* правится один блок: у него пунктир, кнопки частей и поля; остальные стоят готовым текстом */
 function actOf(d){return d.bl.length === 1 && !d.bl[0].t.trim() ? 0 : d.act >= 0 && d.act < d.bl.length ? d.act : -1;}
 function setAct(i){
@@ -273,22 +274,60 @@ function setAct(i){
 }
 /* поле всегда по высоте текста, и длинные строки видны целиком */
 function fit(t){t.style.height = 'auto';if(t.scrollHeight) t.style.height = t.scrollHeight + t.offsetHeight - t.clientHeight + 'px';}
-function fitAll(){if(S.screen === 'edit') [].forEach.call(app.querySelectorAll('.blk-text,.blk-tr'),fit);}
+function fitAll(){if(S.screen === 'edit') [].forEach.call(app.querySelectorAll('.blk-text,.blk-tr,.tx'),fit);}
 function blkEditHTML(d){
-  var tot = {}, cnt = {}, head = 'verse', act = actOf(d);
+  var tot = {}, cnt = {}, head = 'verse', act = actOf(d), num = 1;
   d.bl.forEach(function(b,i){if(!(b.g === 'cont' && i > 0)) tot[b.g] = (tot[b.g] || 0) + 1;});
   return d.bl.map(function(b,i){
     var cont = b.g === 'cont' && i > 0, name;
-    if(!cont){head = b.g;cnt[head] = (cnt[head] || 0) + 1;name = gOf(head).n + (tot[head] > 1 ? ' ' + cnt[head] : '');}
-    else name = 'Продолжение: ' + gOf(head).n.toLowerCase() + (tot[head] > 1 ? ' ' + cnt[head] : '');
-    var list = ['verse','chorus','bridge'].concat(i ? ['cont'] : [],['pre_chorus','intro','outro','tag','break']), cur = cont ? 'cont' : b.g;
+    if(!cont){head = b.g;cnt[head] = (cnt[head] || 0) + 1;num = 1;}
+    else num++;
+    name = gOf(head).n + (tot[head] > 1 ? ' (' + cnt[head] + ')' : '') + (cont ? ', слайд ' + num : '');
+    var list = (i ? ['cont'] : []).concat(TAGS), cur = cont ? 'cont' : b.g;
     if(list.indexOf(cur) < 0) list.unshift(cur);
     return '<div class="blk' + (cont ? ' cont' : '') + (i === act ? ' on' : '') + '" data-act="blk-on" data-i="' + i + '" style="--g:' + gOf(head).c + '">' +
       '<div class="blk-top"><span class="blk-name"><i class="dot"></i>' + esc(name) + '</span><button type="button" class="ib b-edit" data-act="blk-on" data-i="' + i + '" aria-label="Править блок ' + (i + 1) + '">' + I('edit') + '</button><button type="button" class="ib b-del" data-act="blk-del" data-i="' + i + '" aria-label="Удалить блок ' + (i + 1) + '">' + I('trash') + '</button><button type="button" class="tbtn b-done" data-act="blk-off">Готово</button></div>' +
-      '<div class="gchips" role="group" aria-label="Что это за блок">' + list.map(function(x){return '<button type="button" class="gchip" data-act="blk-g" data-i="' + i + '" data-v="' + esc(x) + '" aria-pressed="' + (x === cur) + '">' + esc(x === 'cont' ? 'Продолжение' : gOf(x).n) + '</button>';}).join('') + '</div>' +
+      '<div class="gchips" role="group" aria-label="Что это за блок">' + list.map(function(x){return '<button type="button" class="gchip" data-act="blk-g" data-i="' + i + '" data-v="' + esc(x) + '" aria-pressed="' + (x === cur) + '">' + esc(x === 'cont' ? 'Без тега' : gOf(x).n) + '</button>';}).join('') + '</div>' +
       '<label class="sr" for="bt-' + i + '">Слова, блок ' + (i + 1) + '</label><textarea id="bt-' + i + '" class="blk-text" data-bt="' + i + '" rows="' + b.t.split('\n').length + '" placeholder="Слова">' + esc(b.t) + '</textarea>' +
       (d.trOn ? '<label class="sr" for="tt-' + i + '">Перевод, блок ' + (i + 1) + '</label><textarea id="tt-' + i + '" class="blk-tr" data-tt="' + i + '" rows="' + (b.tr || '').split('\n').length + '" placeholder="Перевод: ' + esc(langName(d.trLang).toLowerCase()) + '">' + esc(b.tr || '') + '</textarea>' : '') + '</div>';
   }).join('');
+}
+/* ---------- правка одним текстом ----------
+   base: части до начала правки текста. Каждый раз разбираем от них, чтобы слайды файла узнавались
+   и после того, как весь текст вырезали и вставили обратно. */
+function retext(d){if(d.mode !== 'text') return;d.tx = toTagged(d.bl,d.trLang);d.base = {parts:clone(d.parts),order:d.order.slice()};}
+function setMode(d,m){d.mode = m;S.mode = m;d.act = -1;if(m === 'text'){partsFromBlocks(d);textFromParts(d);retext(d);}else{delete d.tx;delete d.base;}}
+function applyText(d,v){
+  var b = d.base || {parts:[],order:[]}, r = parseTagged(v,{noTitle:true}), had = {}, same = false, any = false;
+  d.tx = v;d.parts = clone(b.parts);d.order = b.order.slice();
+  d.parts.forEach(function(p){if(p.text.trim()){had[p.g + '\u0001' + slidesOf(p).map(normText).join('\u0002')] = 1;any = true;}});
+  d.bl = r.bl.filter(function(b){return !b.ref;});
+  if(!d.bl.length) d.bl = [{t:'',g:'verse'}];
+  if(r.lang) d.trLang = r.lang;
+  if(r.tr) d.trOn = true;
+  partsFromBlocks(d);
+  d.parts.forEach(function(p){if(had[p.g + '\u0001' + slidesOf(p).map(normText).join('\u0002')]) same = true;});
+  /* вставили другую песню: прежний порядок показа к ней не относится */
+  if(any && !same) d.order = [];
+  /* части идут в тексте в том же порядке, что d.parts; тег без слов ставит в показ повтор */
+  var k = -1, lastId = null, heads = [];
+  r.bl.forEach(function(b){
+    if(b.g === 'cont' && k >= 0) return;
+    if(!b.ref && !b.t.trim()) return;
+    var id;
+    if(b.ref) heads.forEach(function(h){if(h.g === b.g) id = h.id;});
+    else{id = d.parts[++k].id;heads.push({g:b.g,id:id});}
+    if(any && !same) d.order.push(id);
+    else if(b.ref) d.order.splice(d.order.lastIndexOf(lastId) + 1,0,id);
+    lastId = id;
+  });
+  d.dirty = true;
+}
+function txHTML(d){
+  if(d.tx == null) retext(d);
+  return '<div class="gchips tags" role="group" aria-label="Вставить тег">' + TAGS.map(function(x){return '<button type="button" class="gchip" data-act="tag-ins" data-v="' + esc(gOf(x).en) + '"><i class="dot" style="--g:' + gOf(x).c + '"></i>' + esc(gOf(x).n) + '</button>';}).join('') + '</div>' +
+    '<label class="sr" for="tx">Текст песни с тегами</label><textarea id="tx" class="tx" spellcheck="false" placeholder="[Verse]\nСлова первого слайда\n\nСлова второго слайда\n\n[Chorus]\nСлова…">' + esc(d.tx) + '</textarea>' +
+    '<p class="hint" style="margin-top:8px">[Verse], [Chorus] начинают часть. Пустая строка начинает следующий слайд. Перевод: [#1] над словами, [#2:' + esc(d.trLang) + '] над переводом.</p>';
 }
 function ordHTML(d){
   var lab = labels(d), byId = {}, withText = d.parts.filter(function(p){return p.text.trim();});
@@ -301,12 +340,14 @@ function editHTML(){
   return '<header class="bar back"><button type="button" class="ib" data-act="edit-x" aria-label="Закрыть без сохранения">' + I('x') + '</button><h2>' + (d.isNew ? 'Новая песня' : 'Правка песни') + '</h2><button type="button" class="ib" id="btn-undo" data-act="undo" aria-label="Отменить последнее действие"' + (d.hist && d.hist.length ? '' : ' disabled') + '>' + I('undo') + '</button><button type="button" class="ib" id="btn-redo" data-act="redo" aria-label="Вернуть отменённое"' + (d.redo && d.redo.length ? '' : ' disabled') + '>' + I('redo') + '</button><button type="button" class="tbtn" data-act="save">Сохранить</button></header>' +
     '<div class="body"><form class="edit" id="edit-form" novalidate>' +
     '<div class="field"><label for="f-name">Название</label><input id="f-name" data-f="name" value="' + esc(d.name) + '" autocomplete="off"' + (d.err ? ' aria-invalid="true" aria-describedby="f-name-err"' : '') + '>' + (d.err ? '<span class="err" id="f-name-err">Напишите название песни</span>' : '') + '</div>' +
-    '<div><p class="cap">Слова</p>' +
+    '<div><div class="caprow"><p class="cap">Слова</p><button type="button" class="tbtn" data-act="tx-copy">Скопировать всё</button></div>' +
+      '<div class="seg two-seg" role="group" aria-label="Как править слова"><button type="button" data-act="mode" data-v="blocks" aria-pressed="' + (d.mode !== 'text') + '">По блокам</button><button type="button" data-act="mode" data-v="text" aria-pressed="' + (d.mode === 'text') + '">Текст с тегами</button></div>' +
+      (d.mode === 'text' ? txHTML(d) :
       '<div class="trrow"><button type="button" class="tgl" data-act="tr-toggle" aria-pressed="' + !!d.trOn + '"><i></i>Перевод</button>' +
       (d.trOn ? '<label class="sr" for="tr-lang">Язык перевода</label><select id="tr-lang">' + LANGS.concat(LANGS.some(function(l){return l[0] === d.trLang;}) ? [] : [[d.trLang,d.trLang]]).map(function(l){return '<option value="' + esc(l[0]) + '"' + (l[0] === d.trLang ? ' selected' : '') + '>' + esc(l[1]) + '</option>';}).join('') + '</select>' : '') + '</div>' +
       (d.trOn ? '<p class="hint" id="tr-note" style="margin:-4px 0 10px">Перевод вписывается и правится руками, под словами каждого блока.</p>' : '') +
       '<div class="blks" id="blk-list">' + blkEditHTML(d) + '</div>' +
-      '<p class="hint" style="margin-top:8px">Нажмите на блок, чтобы его править. Два раза Enter начинают новый блок. Чтобы склеить блок с верхним, сотрите в самом его начале.</p>' +
+      '<p class="hint" style="margin-top:8px">Нажмите на блок, чтобы его править. Два раза Enter начинают новый блок. Чтобы склеить блок с верхним, сотрите в самом его начале.</p>') +
       '<div class="splitrow"><span class="hint">Разбить на слайды по</span><div class="seg" role="group" aria-label="Строк на слайд">' + [2,3,4].map(function(n){return '<button type="button" data-act="split-all" data-v="' + n + '" aria-label="По ' + n + ' строки">' + n + '</button>';}).join('') + '</div><span class="hint">строки</span></div></div>' +
     '<div><p class="cap">Порядок показа</p><div id="ord-box">' + ordHTML(d) + '</div></div>' +
     '<p class="hint">Шрифты, цвета, фон и другие сведения из файла остаются как были. Здесь меняются только название, слова, перевод и порядок.</p>' +
@@ -417,7 +458,7 @@ function sheetHTML(){
   if(sh.type === 'new') return sheetWrap('Новая песня',
     '<div><button type="button" class="mi" data-act="paste">' + I('paste') + '<span>Вставить готовый текст<small>Разложу на куплеты и припев</small></span></button><button type="button" class="mi" data-act="new">' + I('edit') + '<span>Написать с нуля</span></button><button type="button" class="mi" data-act="import">' + I('imp') + '<span>Импорт файлов .show</span></button></div>');
   if(sh.type === 'paste') return sheetWrap('Вставить текст песни',
-    '<p class="hint">Вставьте слова целиком. Строки «Куплет», «Припев», «Бридж» или [V1], [C] станут частями песни, аккорды уберу. Длинные части разделю на слайды.</p><label class="sr" for="paste-text">Текст песни</label><textarea id="paste-text" class="paste" placeholder="Название\n\nКуплет 1\nСлова…\n\nПрипев\nСлова…">' + esc(sh.text || '') + '</textarea>' +
+    '<p class="hint">Вставьте слова целиком. Текст с тегами [Verse], [Chorus], [#1], [#2] из FreeShow встанет как есть. В обычном тексте строки «Куплет», «Припев», «Бридж» станут частями песни, аккорды уберу, длинные части разделю на слайды.</p><label class="sr" for="paste-text">Текст песни</label><textarea id="paste-text" class="paste" placeholder="Название\n\nКуплет 1\nСлова…\n\nПрипев\nСлова…">' + esc(sh.text || '') + '</textarea>' +
     '<div><p class="hint" style="margin-bottom:6px">Строк на одном слайде</p><div class="seg" role="group" aria-label="Строк на одном слайде">' + [2,3,4,0].map(function(n){return '<button type="button" data-act="paste-per" data-v="' + n + '" aria-pressed="' + ((sh.per | 0) === n) + '">' + (n || 'Не делить') + '</button>';}).join('') + '</div></div>' +
     '<div class="tip"><span>Посмотреть, как это работает: пример с аккордами или пример с переводом из FreeShow, с пометками [#1] и [#2:eng].</span><span><button type="button" class="tbtn" data-act="paste-demo">Пример с аккордами</button> <button type="button" class="tbtn" data-act="paste-demo-tr">Пример с переводом</button></span></div>',
     '<button type="button" class="btn line" data-act="sheet-x">Отмена</button><button type="button" class="btn pri grow" data-act="paste-go">Разобрать текст</button>');
@@ -444,7 +485,7 @@ function sheetHTML(){
   if(sh.type === 'setmenu') return sheetWrap(listOf(S.curList).name || 'Список',
     '<div><button type="button" class="mi" data-act="set-export">' + I('down') + '<span>Скачать список файлом .project</span></button><button type="button" class="mi dng" data-act="set-del">' + I('trash') + '<span>Удалить список</span></button></div>');
   if(sh.type === 'songmenu') return sheetWrap(song(S.cur).name,
-    '<div><button type="button" class="mi" data-act="export-one">' + I('share') + 'Экспорт этой песни</button><button type="button" class="mi" data-act="dup">' + I('copy') + 'Сделать копию</button><button type="button" class="mi dng" data-act="del-one">' + I('trash') + 'Удалить песню</button></div>');
+    '<div><button type="button" class="mi" data-act="export-one">' + I('share') + 'Экспорт этой песни</button><button type="button" class="mi" data-act="song-copy">' + I('paste') + 'Скопировать текст с тегами</button><button type="button" class="mi" data-act="dup">' + I('copy') + 'Сделать копию</button><button type="button" class="mi dng" data-act="del-one">' + I('trash') + 'Удалить песню</button></div>');
   if(sh.type === 'storage'){
     if(DISK.st.on) return sheetWrap('Где хранятся песни',
       '<p>Песни лежат в папке на Google Диске. Правки с сайта сохраняются в те же файлы, прежний вид песни остаётся в папке «Копии с сайта».</p>' +
@@ -542,12 +583,14 @@ function keepTrash(){S.trash = {songs:S.songs.slice(),lists:JSON.parse(JSON.stri
 
 /* ---------- действия ---------- */
 function startEdit(s){
+  snapKey = '';
   if(s){S.draft = JSON.parse(JSON.stringify({id:s.id,name:s.name,meta:s.meta || {},parts:s.parts,order:s.order,created:s.created,modified:s.modified,trLang:s.trLang}));S.draft.origIds = s.parts.map(function(p){return p.id;});}
   else S.draft = {id:uid(),name:'',meta:{},parts:[],order:[],created:Date.now(),modified:Date.now(),isNew:true,origIds:[]};
   S.draft.trOn = S.draft.parts.some(function(p){return p.tr && p.tr.some(Boolean);});
   S.draft.trLang = S.draft.trLang || 'en';
   S.draft.dirty = false;
   textFromParts(S.draft);
+  if(S.mode === 'text') setMode(S.draft,'text');
   S.screen = 'edit';S.sheet = null;S.sel = null;
 }
 function openExport(ids,more){
@@ -592,10 +635,11 @@ function stepBack(from,to){
   d[to] = d[to] || [];d[to].push(curSnap());
   var o = JSON.parse(d[from].pop());
   d.name = o.name;d.bl = o.bl;d.parts = o.parts;d.order = o.order;d.dirty = true;d.err = false;
+  retext(d);
   snapKey = '';
   return true;
 }
-var UNDOABLE = {'blk-g':1,'blk-del':1,'split-all':1,'o-del':1,'o-add':1};
+var UNDOABLE = {'tag-ins':1,'blk-g':1,'blk-del':1,'split-all':1,'o-del':1,'o-add':1};
 function leaveEdit(){var d = S.draft;S.draft = null;S.dialog = null;S.screen = d && !d.isNew && song(d.id) ? 'song' : 'list';}
 function removeSongs(ids){
   S.songs = S.songs.filter(function(s){return ids.indexOf(s.id) < 0;});
@@ -665,6 +709,20 @@ var A = {
   'paste-demo':function(){S.sheet.text = SAMPLE;},
   'paste-demo-tr':function(){S.sheet.text = SAMPLE_TR;},
   'paste-go':function(){
+    var raw = S.sheet.text || '';
+    if(hasTags(raw)){
+      /* текст уже размечен, как в FreeShow: берём части и слайды как есть */
+      var tg = parseTagged(raw.split(/\r\n?|\n/).filter(function(l){return headOf(l) || !isChords(l);}).join('\n'));
+      if(tg.bl.some(function(b){return b.t.trim();})){
+        startEdit(null);
+        var dt = S.draft;
+        dt.name = tg.name;dt.bl = tg.bl;dt.dirty = true;
+        if(tg.tr){dt.trOn = true;dt.trLang = tg.lang || 'en';}
+        partsFromBlocks(dt);dedupe(dt);textFromParts(dt);retext(dt);
+        toast('Нашлось частей: ' + dt.parts.length + (tg.tr ? ', с переводом' : '') + '. Проверьте и сохраните.');
+        return;
+      }
+    }
     var tk = takeTr(S.sheet.text || ''), r = parseLyrics(tk.text);
     if(tk.chunks.length) putTr(r.parts,tk.chunks);
     if(!r.parts.length){toast((S.sheet.text || '').trim() ? 'В тексте не нашлось слов песни' : 'Сначала вставьте текст');return false;}
@@ -673,7 +731,7 @@ var A = {
     if(per) r.parts.forEach(function(p){splitPart(p,per);});
     S.draft.name = r.name;S.draft.parts = r.parts;S.draft.order = r.order;S.draft.dirty = true;
     if(tk.chunks.length){S.draft.trOn = true;S.draft.trLang = tk.lang || 'en';}
-    textFromParts(S.draft);
+    textFromParts(S.draft);retext(S.draft);
     toast('Нашлось частей: ' + r.parts.length + (tk.chunks.length ? ', с переводом' : '') + '. Проверьте и сохраните.');
   },
   'set-open':function(d){S.curList = d.id;S.screen = 'set';S.reorder = false;},
@@ -751,6 +809,7 @@ var A = {
     if(prev && prev.raw) s.raw = prev.raw;
     if(prev && prev.file){s.file = prev.file;s.fm = prev.fm;s.src = prev.src;}
     if(prev && prev.sid) s.sid = prev.sid;
+    learnGroups(S.songs);
     try{settle(s);}catch(e){toast('Сохранить не получилось: файл песни не удалось обновить');return false;}
     var i = S.songs.findIndex(function(x){return x.id === s.id;});
     if(DISK.st.on && !(s.src && JSON.stringify(exportShow(s)) === s.src && fileName(s) === fileName(prev))) s.wait = 1;
@@ -760,6 +819,27 @@ var A = {
   },
   undo:function(){if(!stepBack('hist','redo')) return false;},
   redo:function(){if(!stepBack('redo','hist')) return false;},
+  mode:function(d){if((S.draft.mode === 'text') === (d.v === 'text')) return false;setMode(S.draft,d.v);},
+  'tx-copy':function(){
+    var d = S.draft, t = d.mode === 'text' && d.tx != null ? d.tx : toTagged(d.bl,d.trLang);
+    if(!t.trim()){toast('Копировать пока нечего');return false;}
+    copyText(t,'Текст с тегами скопирован');return false;
+  },
+  'song-copy':function(){
+    var s = song(S.cur), d = {parts:s.parts};textFromParts(d);
+    S.sheet = null;copyText(toTagged(d.bl,s.trLang),'Текст с тегами скопирован');
+  },
+  'tag-ins':function(d){
+    var t = document.getElementById('tx'), v = t.value, at = t.selectionStart, end = v.indexOf('\n',at);
+    /* тег встаёт отдельной строкой над строкой с курсором */
+    at = v.lastIndexOf('\n',at - 1) + 1;
+    var a = v.slice(0,at), ins = (a.trim() && !/\n\n$/.test(a) ? '\n' : '') + '[' + d.v + ']\n', top = app.querySelector('.body').scrollTop;
+    applyText(S.draft,a + ins + v.slice(at));
+    render();persist();
+    t = document.getElementById('tx');t.focus();try{t.setSelectionRange((a + ins).length,(a + ins).length);}catch(e){}
+    app.querySelector('.body').scrollTop = top;syncUndo();
+    return false;
+  },
   'tr-toggle':function(){S.draft.trOn = !S.draft.trOn;},
   'blk-on':function(d){
     var i = +d.i, t = document.getElementById('bt-' + i);
@@ -777,9 +857,9 @@ var A = {
     if(!bl.length) bl.push({t:'',g:'verse'});
     partsFromBlocks(S.draft);S.draft.dirty = true;
   },
-  'split-all':function(d){S.draft.parts.forEach(function(p){if(p.text.trim()) splitPart(p,+d.v);});textFromParts(S.draft);S.draft.act = -1;S.draft.dirty = true;toast('Разбито по ' + d.v + ' строки на слайд');},
-  'o-del':function(d){S.draft.order.splice(+d.i,1);S.draft.dirty = true;},
-  'o-add':function(d){S.draft.order.push(d.id);S.draft.dirty = true;},
+  'split-all':function(d){S.draft.parts.forEach(function(p){if(p.text.trim()) splitPart(p,+d.v);});textFromParts(S.draft);retext(S.draft);S.draft.act = -1;S.draft.dirty = true;toast('Разбито по ' + d.v + ' строки на слайд');},
+  'o-del':function(d){S.draft.order.splice(+d.i,1);if(S.draft.base) S.draft.base = {parts:clone(S.draft.parts),order:S.draft.order.slice()};S.draft.dirty = true;},
+  'o-add':function(d){S.draft.order.push(d.id);if(S.draft.base) S.draft.base = {parts:clone(S.draft.parts),order:S.draft.order.slice()};S.draft.dirty = true;},
   'export':function(){if(S.sel && S.sel.length) openExport(S.sel,{fromSel:true});},
   'export-all':function(){if(!S.songs.length) return false;openExport(S.songs.map(function(s){return s.id;}),{all:true,fmt:'project',name:'Все песни, ' + new Date().getDate() + ' ' + MONTHS[new Date().getMonth()]});},
   'export-one':function(){openExport([S.cur]);},
@@ -856,8 +936,28 @@ app.addEventListener('input',function(e){
     fit(t);
     return;
   }
+  if(t.id === 'tx'){
+    snap('tx');applyText(S.draft,t.value);
+    document.getElementById('ord-box').innerHTML = ordHTML(S.draft);
+    fit(t);
+    return;
+  }
   if(t.dataset.bt){
     var dd = S.draft, bi = +t.dataset.bt, v = t.value.replace(/\r\n?/g,'\n');
+    if(hasTags(v)){
+      /* в блок вставили текст с тегами: он сразу расходится по частям */
+      var tg = parseTagged(v,{noTitle:true,first:dd.bl[bi].g});
+      if(tg.bl.length > 1 || (tg.bl.length && tg.bl[0].g !== dd.bl[bi].g)){
+        snap();
+        if(!tg.bl[0].tr) tg.bl[0].tr = dd.bl[bi].tr || '';
+        Array.prototype.splice.apply(dd.bl,[bi,1].concat(tg.bl));
+        if(tg.lang) dd.trLang = tg.lang;
+        if(tg.tr) dd.trOn = true;
+        dd.act = -1;dd.dirty = true;partsFromBlocks(dd);render();
+        toast('Текст разошёлся по частям');
+        return;
+      }
+    }
     snap(/\n[ \t]*\n/.test(v) ? '' : 'bt' + bi);
     dd.dirty = true;
     if(/\n[ \t]*\n/.test(v)){
@@ -997,9 +1097,13 @@ window.addEventListener('hashchange',function(){if(ready && !S.draft) openShared
 function okSong(s){return s && typeof s === 'object' && typeof s.id === 'string' && typeof s.name === 'string' && Array.isArray(s.parts) && Array.isArray(s.order);}
 DB.open().then(function(kind){S.store = kind;return DB.all();}).then(function(d){
   S.songs = d.songs.filter(okSong);
-  S.songs.forEach(function(s){saved.songs.set(s.id,s);if(!s.meta) s.meta = {};});
+  S.songs.forEach(function(s){saved.songs.set(s.id,s);if(!s.meta) s.meta = {};
+    /* части названы по файлу песни */
+    if(s.raw && s.raw.slides) s.parts.forEach(function(p){var sl = s.raw.slides[p.id];if(sl) p.g = groupOf(sl);});
+  });
   if(Array.isArray(d.kv.lists)) S.lists = d.kv.lists.filter(function(l){return l && typeof l.id === 'string' && Array.isArray(l.ids);});
   var p = d.kv.prefs || {};
+  if(p.mode === 'text') S.mode = 'text';
   if(p.sort === 'new' || p.sort === 'name') S.sort = p.sort;
   if([0,2,3,4].indexOf(p.per) >= 0) S.per = p.per;
   if(p.lastExport) S.lastExport = +p.lastExport || 0;

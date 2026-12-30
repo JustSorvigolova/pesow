@@ -4,24 +4,40 @@
    Здесь нет работы с экраном: только данные. Проверяется в test/format.test.mjs.
    ========================================================================== */
 
+/* Части названы как в FreeShow: эти же слова стоят в тегах [Verse], [Chorus] и в файле .show */
 var GROUPS = {
-  verse:{n:'Куплет',en:'Verse',c:'#2F6FDE'},
-  chorus:{n:'Припев',en:'Chorus',c:'#D6457A'},
-  pre_chorus:{n:'Предприпев',en:'Pre-Chorus',c:'#7A52D1'},
-  bridge:{n:'Бридж',en:'Bridge',c:'#C98A12'},
-  intro:{n:'Вступление',en:'Intro',c:'#6B7772'},
-  outro:{n:'Концовка',en:'Outro',c:'#6B7772'},
-  tag:{n:'Метка',en:'Tag',c:'#1E9C8B'},
-  break:{n:'Проигрыш',en:'Break',c:'#8A8F3A'},
+  verse:{n:'Verse',en:'Verse',c:'#69C9CB'},
+  chorus:{n:'Chorus',en:'Chorus',c:'#F9DD4A'},
+  pre_chorus:{n:'Pre-Chorus',en:'Pre-Chorus',c:'#3172D2'},
+  bridge:{n:'Bridge',en:'Bridge',c:'#EF8B3B'},
+  intro:{n:'Intro',en:'Intro',c:'#D525F5'},
+  outro:{n:'Outro',en:'Outro',c:'#A525F5'},
+  tag:{n:'Tag',en:'Tag',c:'#7525F5'},
+  break:{n:'Break',en:'Break',c:'#F5255E'},
   other:{n:'Слайд',en:'',c:'#6B7772'}
 };
+/* части, заведённые владельцем в своём FreeShow: в файле их узнаём по названию */
+var NAMED = {'Verse 2':'#69C9CB','Verse 3':'#DC34B9','End':'#75FB81'};
+/* номер и цвет части, как они записаны в других песнях владельца */
+var GROUP_REF = {};
+function learnGroups(list){
+  list.forEach(function(s){
+    var sl = s.raw && s.raw.slides;
+    if(sl) Object.keys(sl).forEach(function(k){var x = sl[k], g;if(!x || !x.globalGroup || !x.group) return;g = groupOf(x);if(!GROUP_REF[g]) GROUP_REF[g] = {id:x.globalGroup,color:x.color || ''};});
+  });
+}
 var META = ['author','artist','key','number','CCLI','year','copyright'];
 var LANGS = [['en','Английский'],['ky','Кыргызский'],['ru','Русский'],['kk','Казахский'],['uz','Узбекский'],['tr','Турецкий']];
 var LANG3 = {eng:'en',rus:'ru',kir:'ky',kyr:'ky',kaz:'kk',uzb:'uz',tur:'tr'};
 var DEF_STYLE = 'top:120px;left:50px;height:840px;width:1820px;';
 
 function langName(c){for(var i = 0;i < LANGS.length;i++) if(LANGS[i][0] === c) return LANGS[i][1];return c || '';}
-function gOf(g){return GROUPS[g] || {n:g || 'Слайд',en:g,c:'#6B7772'};}
+function gOf(g){
+  if(GROUPS[g]) return GROUPS[g];
+  var m = String(g || '').match(/^(.+?)\s+\d+$/), c = NAMED[g];
+  if(!c && m) Object.keys(GROUPS).forEach(function(k){if(GROUPS[k].en === m[1]) c = GROUPS[k].c;});
+  return {n:g || 'Слайд',en:g,c:c || '#6B7772'};
+}
 function uid(){var s = '';while(s.length < 11) s += Math.random().toString(16).slice(2);return s.slice(0,11);}
 function clone(o){return JSON.parse(JSON.stringify(o));}
 function slidesOf(p){var a = String(p.text || '').split(/\n[ \t]*\n/).map(function(t){return t.trim();}).filter(Boolean);return a.length ? a : [''];}
@@ -37,7 +53,10 @@ function itemsText(sl,tr){
   return ((sl && Array.isArray(sl.items)) ? sl.items : []).filter(function(it){return isTextItem(it) && !!it.language === !!tr;})
     .map(function(it){return itemLines(it).join('\n');}).filter(Boolean).join('\n');
 }
-function groupOf(sl){return sl.globalGroup && GROUPS[sl.globalGroup] ? sl.globalGroup : (typeof sl.group === 'string' && sl.group.trim() ? sl.group.trim() : 'other');}
+function groupOf(sl){
+  if(typeof sl.group === 'string' && NAMED[sl.group.trim()]) return sl.group.trim();
+  return sl.globalGroup && GROUPS[sl.globalGroup] ? sl.globalGroup : (typeof sl.group === 'string' && sl.group.trim() ? sl.group.trim() : 'other');
+}
 function activeLayout(sh){return sh.settings && sh.layouts[sh.settings.activeLayout] ? sh.settings.activeLayout : Object.keys(sh.layouts)[0];}
 function isShow(sh){return !!sh && typeof sh === 'object' && !Array.isArray(sh) && !!sh.slides && typeof sh.slides === 'object' && !!sh.layouts && typeof sh.layouts === 'object';}
 
@@ -90,11 +109,10 @@ function toShow(s){
     var ch = slidesOf(p), ids = ch.map(function(_,i){return i ? uid() : p.id;});
     ch.forEach(function(t,i){
       var tr = p.tr && p.tr[i];
-      var sl = {group:i ? null : (GROUPS[p.g] ? GROUPS[p.g].en : p.g),color:i ? '' : gOf(p.g).c,settings:{},notes:'',
+      var sl = {group:null,color:'',settings:{},notes:'',
         items:[{type:'text',lines:mkLines(t,'font-size:100px;'),style:tr ? 'top:120px;left:50px;height:420px;width:1820px;' : DEF_STYLE}]};
       if(tr) sl.items.push({type:'text',lines:mkLines(tr,'font-size:70px;'),style:'top:540px;left:50px;height:420px;width:1820px;',language:s.trLang || 'en'});
-      if(!i && GROUPS[p.g] && p.g !== 'other') sl.globalGroup = p.g;
-      if(!i) sl.children = ids.slice(1);
+      if(!i){setGroup(sl,p.g,{slides:{}});sl.children = ids.slice(1);}
       slides[ids[i]] = sl;
     });
   });
@@ -153,17 +171,17 @@ function childFrom(tpl){
   return s;
 }
 function setGroup(sl,g,sh){
-  var like = null;
-  Object.keys(sh.slides).some(function(k){var x = sh.slides[k];if(x && x !== sl && x.globalGroup === g && GROUPS[g]){like = x;return true;}return false;});
-  if(GROUPS[g] && g !== 'other'){
-    sl.globalGroup = g;
-    sl.group = like && typeof like.group === 'string' ? like.group : GROUPS[g].en;
-    sl.color = like && like.color ? like.color : GROUPS[g].c;
-  }else{
-    delete sl.globalGroup;
-    sl.group = g === 'other' ? '' : g;
+  var like = null, ref = GROUP_REF[g] || {}, std = GROUPS[g] && g !== 'other';
+  Object.keys(sh.slides).some(function(k){var x = sh.slides[k];if(x && x !== sl && x.group && groupOf(x) === g){like = x;return true;}return false;});
+  if(g === 'other'){
+    delete sl.globalGroup;sl.group = '';
     if(typeof sl.color !== 'string') sl.color = '';
+    return;
   }
+  var id = std ? g : (like && like.globalGroup) || ref.id;
+  if(id) sl.globalGroup = id;else delete sl.globalGroup;
+  sl.group = std ? (like ? like.group : GROUPS[g].en) : g;
+  sl.color = (like && like.color) || ref.color || gOf(g).c;
 }
 /* Сопоставление старых и новых слайдов части по словам (самая длинная общая цепочка).
    map[j] = номер старого слайда для нового j или -1, gone = старые, которым пары нет. */
@@ -299,7 +317,7 @@ var MARK = [
   ['pre_chorus',/^(предприпев|пред-припев|pre-?chorus|p)$/i],
   ['bridge',/^(бридж|мост|bridge|b)$/i],
   ['intro',/^(вступление|интро|intro|i)$/i],
-  ['outro',/^(концовка|кода|окончание|outro|ending|e)$/i],
+  ['outro',/^(концовка|кода|окончание|outro|ending|end|e)$/i],
   ['tag',/^(метка|тэг|тег|tag|t)$/i],
   ['break',/^(проигрыш|инструментал|interlude|instrumental|break)$/i]
 ];
@@ -340,7 +358,7 @@ function splitPart(p,n){
   if(tl.length === lines.length) p.tr = sl.map(function(x){var c = x.split('\n').length, r = tl.slice(k,k + c).join('\n');k += c;return r;});
   else p.tr = sl.map(function(_,i){return i ? '' : tl.join('\n');});
 }
-var TRMARK = /^\s*\[#\d+(?::\s*([A-Za-z-]{2,12}))?\]\s*$/;
+var TRMARK = /^\s*\[#(\d+)(?::\s*([A-Za-z-]{2,12}))?\]\s*$/;
 function takeTr(text){
   var out = [], chunks = [], cur = {o:[],t:[]}, ch = 'o', lang = '', any = false;
   function flush(){if(cur.o.length || cur.t.length) chunks.push({o:cur.o.filter(function(l){var m = markOf(l);return !(m && !m.rest);}).join('\n'),t:cur.t.join('\n')});cur = {o:[],t:[]};}
@@ -348,7 +366,7 @@ function takeTr(text){
     var m = l.match(TRMARK);
     if(m){
       any = true;
-      if(m[1]){ch = 't';if(!lang) lang = m[1].toLowerCase();}
+      if(m[2] || +m[1] > 1){ch = 't';if(!lang && m[2]) lang = m[2].toLowerCase();}
       else{if(cur.t.length){flush();out.push('');}ch = 'o';}
       return;
     }
@@ -366,6 +384,68 @@ function putTr(parts,chunks){
     });
     if(tr.some(Boolean)) p.tr = tr;
   });
+}
+/* ---------- текст с тегами, как в текстовом редакторе FreeShow ----------
+   [Verse] начинает часть, пустая строка начинает новый слайд той же части,
+   [#1] слова, [#2:en] перевод. Тег без слов повторяет такую же часть, что была выше. */
+function groupKey(name){
+  var n = String(name).trim().replace(/\s+/g,' '), low = n.toLowerCase(), hit = '';
+  if(!n || n === '—' || n === '-') return 'other';
+  Object.keys(NAMED).forEach(function(k){if(k.toLowerCase() === low) hit = k;});
+  if(!hit) Object.keys(GROUPS).forEach(function(k){if(GROUPS[k].en && GROUPS[k].en.toLowerCase() === low) hit = k;});
+  if(hit) return hit;
+  var m = n.match(/^([A-Za-z\u0400-\u04FF-]+)\s*(\d{0,2})$/);
+  if(m) for(var i = 0;i < MARK.length;i++) if(MARK[i][1].test(m[1])) return +m[2] > 1 ? GROUPS[MARK[i][0]].en + ' ' + (+m[2]) : MARK[i][0];
+  return n;
+}
+function headOf(line){
+  var m = String(line).match(/^\s*\[([^\[\]#][^\[\]]*)\]\s*$/);
+  return m && !(m[1].trim().length > 1 && isChords(m[1])) ? groupKey(m[1]) : '';
+}
+function hasTags(text){return String(text).split(/\r\n?|\n/).some(headOf);}
+function parseTagged(text,opt){
+  opt = opt || {};
+  var bl = [], cur = {o:[],t:[]}, ch = 'o', gap = false, head = null, open = false, lang = '', name = '', any = false;
+  function flush(){
+    if(cur.o.length || cur.t.length){
+      bl.push({t:cur.o.join('\n'),g:head === null ? (bl.length ? 'cont' : opt.first || 'verse') : head,tr:cur.t.join('\n')});
+      head = null;open = false;
+    }
+    cur = {o:[],t:[]};ch = 'o';gap = false;
+  }
+  /* тег без слов: повтор части, которая уже была */
+  function repeat(){
+    var from = -1, i, end;
+    if(open) for(i = 0;i < bl.length;i++) if(bl[i].g === head) from = i;
+    if(from >= 0){end = from + 1;while(end < bl.length && bl[end].g === 'cont') end++;bl = bl.concat(bl.slice(from,end).map(function(b){return {t:b.t,g:b.g,tr:b.tr,ref:1};}));}
+    if(open){open = false;head = null;}
+  }
+  var lines = String(text).replace(/\r\n?/g,'\n').split('\n');
+  if(!opt.noTitle){
+    var fi = lines.findIndex(function(l){return !!headOf(l);}), pre = lines.slice(0,Math.max(0,fi)).filter(function(l){return l.trim();});
+    if(pre.length === 1 && pre[0].trim().length <= 80 && !TRMARK.test(pre[0])){name = pre[0].trim();lines = lines.slice(fi);}
+  }
+  lines.forEach(function(l){
+    var m = l.match(TRMARK), h = m ? '' : headOf(l);
+    if(h){flush();repeat();head = h;open = true;}
+    else if(m && (m[2] || +m[1] > 1)){
+      any = true;
+      if(m[2] && !lang) lang = m[2].toLowerCase();
+      if(gap && cur.t.length) flush();
+      ch = 't';gap = false;
+    }
+    else if(m) flush();
+    else if(!l.trim()) gap = gap || cur[ch].length > 0;
+    else{if(gap) flush();cur[ch].push(l.trim());}
+  });
+  flush();repeat();
+  return {name:name,bl:bl,lang:LANG3[lang] || lang,tr:any};
+}
+function toTagged(bl,lang){
+  return bl.filter(function(b){return b.t.trim();}).map(function(b,i){
+    var head = b.g === 'cont' && i ? '' : '[' + (b.g === 'other' ? '—' : gOf(b.g === 'cont' ? 'verse' : b.g).en || '—') + ']\n';
+    return head + (b.tr && b.tr.trim() ? '[#1]\n' + b.t.trim() + '\n[#2:' + (lang || 'en') + ']\n' + b.tr.trim() : b.t.trim());
+  }).join('\n\n');
 }
 function parseLyrics(text,opt){
   opt = opt || {};

@@ -306,3 +306,10 @@ legend{padding:0;margin-bottom:8px;font-size:13px;color:var(--muted)}
 .ib .ic-sun svg,.ib .ic-moon svg{display:block}
 .seg.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .seg.three button{min-height:42px;padding:0 6px;border-radius:12px}
+/* ---------- правка одним текстом ---------- */
+.two-seg{display:grid;grid-template-columns:1fr 1fr;margin-bottom:12px}
+.two-seg button{min-height:42px;border-radius:12px}
+.gchips.tags{margin-bottom:8px}
+.tags .gchip{display:inline-flex;align-items:center;gap:7px}
+.tx{display:block;width:100%;min-height:260px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--raised);font:17px/1.5 var(--ui);resize:none;overflow:hidden}
+.tx:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
