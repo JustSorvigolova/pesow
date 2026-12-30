@@ -344,6 +344,7 @@ legend{padding:0;margin-bottom:8px;font-size:13px;color:var(--muted)}
 /* ПРОБА: Диска здесь нет. Вместо скрипта отвечает эта заглушка с выдуманными песнями, всё живёт до перезагрузки. */
 (function(){
   var P = {}, files = [], seq = 0, clock = 1700000000000;
+  if(/[?&]pas/.test(location.search)) P.PAS = 'проба';
   function mk(i,name,a,b){return JSON.stringify(['id' + i,{name:name,slides:{a:{group:'Verse',globalGroup:'verse',items:[{type:'text',lines:[{align:'',text:[{value:a,style:'s'}]},{align:'',text:[{value:b,style:'s'}]}],style:'z'}]}},layouts:{l:{name:'',notes:'',slides:[{id:'a'}]}},settings:{activeLayout:'l'},timestamps:{created:1,modified:1700000000},meta:{title:name},media:{}}]);}
   [['Весенний рассвет','Встаёт над полем тихий свет','И день приходит вслед'],['Дорога домой','Иду знакомой стороной','Дорогой той, что дом родной'],['Тихая река','Течёт вода издалека','И берега её легки'],['Утро в горах','Туман лежит на склонах гор','И ветер начал разговор'],['Песня ветра','Летит над степью вольный звук','И замыкает круг'],['Старый сад','Шумит листвой забытый сад','Как много лет назад']].forEach(function(x,i){files.push({i:'f' + (++seq) + 'abcdef',n:x[0] + '.show',x:mk(i,x[0],x[1],x[2]),m:++clock,tr:false});});
   function f(i){var r = files.filter(function(y){return y.i === i;})[0];if(!r) throw new Error('нет');return r;}
