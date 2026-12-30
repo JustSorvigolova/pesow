@@ -99,18 +99,26 @@ h1,h2,h3{text-wrap:balance}
 .bigtext{width:100%;min-height:230px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--raised);font:17px/1.5 var(--lyric);resize:vertical}
 .bigtext:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .blks{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.blk{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:8px 10px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.blk{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:8px 12px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;cursor:pointer}
+.blk:hover{border-color:var(--muted)}
 .blk.cont{margin-left:16px}
+.blk:not(.on) .gchips,.blk:not(.on) .b-del,.blk:not(.on) .b-done,.blk.on .b-edit{display:none}
+/* этот блок сейчас правят */
+.blk.on{border:2px dashed var(--accent);padding:7px 11px 11px;cursor:default}
 .blk-top{display:flex;align-items:center;gap:8px;min-height:36px}
 .blk-name{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px}
 .blk-top .ib{width:40px;height:40px;margin:-4px -6px -4px 0;color:var(--muted)}
-.gchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:0 10px 2px}
+.blk-top .b-done{min-height:40px;margin:-4px -8px -4px 0}
+.gchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -11px;padding:0 11px 2px}
 .gchips::-webkit-scrollbar{display:none}
 .gchip{flex:none;min-height:40px;padding:0 13px;border-radius:20px;border:1px solid var(--line);background:var(--raised);font-size:14px;white-space:nowrap}
 .gchip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
-.blk-text{width:100%;min-height:58px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--raised);font:17px/1.45 var(--lyric);resize:none}
-.blk-text:focus,.blk-tr:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
-.blk-tr{width:100%;min-height:52px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font:16px/1.45 var(--lyric);color:var(--ink);resize:none}
+.blk-text,.blk-tr{display:block;width:100%;margin:0;padding:0;border:0;border-radius:8px;background:none;font:17px/1.45 var(--lyric);color:var(--ink);resize:none;overflow:hidden;cursor:inherit}
+.blk-tr{font-size:16px;color:var(--muted)}
+.blk:not(.on) .blk-tr:placeholder-shown{display:none}
+.blk.on .blk-text,.blk.on .blk-tr{min-height:58px;padding:8px 10px;border:1px solid var(--line);background:var(--raised);cursor:text}
+.blk.on .blk-tr{color:var(--ink)}
+.blk.on .blk-text:focus,.blk.on .blk-tr:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .trrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
 .trrow select{flex:1;min-width:120px;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--raised);font-size:16px}
 .trrow .btn{min-height:42px;padding:0 14px;font-size:14.5px}
@@ -1423,8 +1431,23 @@ function dedupe(d){
   });
   d.order = d.order.map(function(id){return map[id] || id;});
 }
+/* правится один блок: у него пунктир, кнопки частей и поля; остальные стоят готовым текстом */
+function actOf(d){return d.bl.length === 1 && !d.bl[0].t.trim() ? 0 : d.act >= 0 && d.act < d.bl.length ? d.act : -1;}
+function setAct(i){
+  var d = S.draft, box = document.getElementById('blk-list'), body = app.querySelector('.body');
+  if(!d || !box || actOf(d) === i) return;
+  var el = box.children[i], top = el && el.getBoundingClientRect().top;
+  d.act = i;
+  [].forEach.call(box.children,function(b,k){b.classList.toggle('on',k === actOf(d));});
+  fitAll();
+  /* блок выше сложился: держим нажатый на том же месте */
+  if(el && body) body.scrollTop += el.getBoundingClientRect().top - top;
+}
+/* поле всегда по высоте текста, и длинные строки видны целиком */
+function fit(t){t.style.height = 'auto';if(t.scrollHeight) t.style.height = t.scrollHeight + t.offsetHeight - t.clientHeight + 'px';}
+function fitAll(){if(S.screen === 'edit') [].forEach.call(app.querySelectorAll('.blk-text,.blk-tr'),fit);}
 function blkEditHTML(d){
-  var tot = {}, cnt = {}, head = 'verse';
+  var tot = {}, cnt = {}, head = 'verse', act = actOf(d);
   d.bl.forEach(function(b,i){if(!(b.g === 'cont' && i > 0)) tot[b.g] = (tot[b.g] || 0) + 1;});
   return d.bl.map(function(b,i){
     var cont = b.g === 'cont' && i > 0, name;
@@ -1432,11 +1455,11 @@ function blkEditHTML(d){
     else name = 'Продолжение: ' + gOf(head).n.toLowerCase() + (tot[head] > 1 ? ' ' + cnt[head] : '');
     var list = ['verse','chorus','bridge'].concat(i ? ['cont'] : [],['pre_chorus','intro','outro','tag','break']), cur = cont ? 'cont' : b.g;
     if(list.indexOf(cur) < 0) list.unshift(cur);
-    return '<div class="blk' + (cont ? ' cont' : '') + '" style="--g:' + gOf(head).c + '">' +
-      '<div class="blk-top"><span class="blk-name"><i class="dot"></i>' + esc(name) + '</span><button type="button" class="ib" data-act="blk-del" data-i="' + i + '" aria-label="Удалить блок ' + (i + 1) + '">' + I('x') + '</button></div>' +
+    return '<div class="blk' + (cont ? ' cont' : '') + (i === act ? ' on' : '') + '" data-act="blk-on" data-i="' + i + '" style="--g:' + gOf(head).c + '">' +
+      '<div class="blk-top"><span class="blk-name"><i class="dot"></i>' + esc(name) + '</span><button type="button" class="ib b-edit" data-act="blk-on" data-i="' + i + '" aria-label="Править блок ' + (i + 1) + '">' + I('edit') + '</button><button type="button" class="ib b-del" data-act="blk-del" data-i="' + i + '" aria-label="Удалить блок ' + (i + 1) + '">' + I('trash') + '</button><button type="button" class="tbtn b-done" data-act="blk-off">Готово</button></div>' +
       '<div class="gchips" role="group" aria-label="Что это за блок">' + list.map(function(x){return '<button type="button" class="gchip" data-act="blk-g" data-i="' + i + '" data-v="' + esc(x) + '" aria-pressed="' + (x === cur) + '">' + esc(x === 'cont' ? 'Продолжение' : gOf(x).n) + '</button>';}).join('') + '</div>' +
-      '<label class="sr" for="bt-' + i + '">Слова, блок ' + (i + 1) + '</label><textarea id="bt-' + i + '" class="blk-text" data-bt="' + i + '" rows="' + Math.max(2,b.t.split('\n').length) + '" placeholder="Слова">' + esc(b.t) + '</textarea>' +
-      (d.trOn ? '<label class="sr" for="tt-' + i + '">Перевод, блок ' + (i + 1) + '</label><textarea id="tt-' + i + '" class="blk-tr" data-tt="' + i + '" rows="' + Math.max(2,(b.tr || '').split('\n').length) + '" placeholder="Перевод: ' + esc(langName(d.trLang).toLowerCase()) + '">' + esc(b.tr || '') + '</textarea>' : '') + '</div>';
+      '<label class="sr" for="bt-' + i + '">Слова, блок ' + (i + 1) + '</label><textarea id="bt-' + i + '" class="blk-text" data-bt="' + i + '" rows="' + b.t.split('\n').length + '" placeholder="Слова">' + esc(b.t) + '</textarea>' +
+      (d.trOn ? '<label class="sr" for="tt-' + i + '">Перевод, блок ' + (i + 1) + '</label><textarea id="tt-' + i + '" class="blk-tr" data-tt="' + i + '" rows="' + (b.tr || '').split('\n').length + '" placeholder="Перевод: ' + esc(langName(d.trLang).toLowerCase()) + '">' + esc(b.tr || '') + '</textarea>' : '') + '</div>';
   }).join('');
 }
 function ordHTML(d){
@@ -1455,7 +1478,7 @@ function editHTML(){
       (d.trOn ? '<label class="sr" for="tr-lang">Язык перевода</label><select id="tr-lang">' + LANGS.concat(LANGS.some(function(l){return l[0] === d.trLang;}) ? [] : [[d.trLang,d.trLang]]).map(function(l){return '<option value="' + esc(l[0]) + '"' + (l[0] === d.trLang ? ' selected' : '') + '>' + esc(l[1]) + '</option>';}).join('') + '</select>' : '') + '</div>' +
       (d.trOn ? '<p class="hint" id="tr-note" style="margin:-4px 0 10px">Перевод вписывается и правится руками, под словами каждого блока.</p>' : '') +
       '<div class="blks" id="blk-list">' + blkEditHTML(d) + '</div>' +
-      '<p class="hint" style="margin-top:8px">Два раза Enter начинают новый блок. Чтобы склеить блок с верхним, сотрите в самом его начале.</p>' +
+      '<p class="hint" style="margin-top:8px">Нажмите на блок, чтобы его править. Два раза Enter начинают новый блок. Чтобы склеить блок с верхним, сотрите в самом его начале.</p>' +
       '<div class="splitrow"><span class="hint">Разбить на слайды по</span><div class="seg" role="group" aria-label="Строк на слайд">' + [2,3,4].map(function(n){return '<button type="button" data-act="split-all" data-v="' + n + '" aria-label="По ' + n + ' строки">' + n + '</button>';}).join('') + '</div><span class="hint">строки</span></div></div>' +
     '<div><p class="cap">Порядок показа</p><div id="ord-box">' + ordHTML(d) + '</div></div>' +
     '<p class="hint">Шрифты, цвета, фон и другие сведения из файла остаются как были. Здесь меняются только название, слова, перевод и порядок.</p>' +
@@ -1673,6 +1696,7 @@ function render(){
   app.innerHTML = (H[S.screen] || listHTML)() + sheetHTML() + dialogHTML();
   app.setAttribute('data-screen',S.screen);
   var b = app.querySelector('.body');
+  fitAll();
   if(b && scr === S.screen) b.scrollTop = top;
   if(!atRoot() && !guard){try{history.pushState({g:1},'');guard = true;}catch(e){}}
 }
@@ -1909,15 +1933,23 @@ var A = {
   undo:function(){if(!stepBack('hist','redo')) return false;},
   redo:function(){if(!stepBack('redo','hist')) return false;},
   'tr-toggle':function(){S.draft.trOn = !S.draft.trOn;},
-  'blk-g':function(d){S.draft.bl[+d.i].g = d.v;partsFromBlocks(S.draft);S.draft.dirty = true;},
+  'blk-on':function(d){
+    var i = +d.i, t = document.getElementById('bt-' + i);
+    if(actOf(S.draft) === i) return false;
+    setAct(i);
+    if(t && !(document.activeElement && document.activeElement.closest('.blk') === t.closest('.blk') && document.activeElement.tagName === 'TEXTAREA')){t.focus();try{t.setSelectionRange(t.value.length,t.value.length);}catch(e){}}
+    return false;
+  },
+  'blk-off':function(){if(document.activeElement && document.activeElement.blur) document.activeElement.blur();setAct(-1);return false;},
+  'blk-g':function(d){S.draft.act = +d.i;S.draft.bl[+d.i].g = d.v;partsFromBlocks(S.draft);S.draft.dirty = true;},
   'blk-del':function(d){
     var bl = S.draft.bl, i = +d.i, b = bl[i];
     if(bl[i + 1] && bl[i + 1].g === 'cont' && !(b.g === 'cont' && i > 0)) bl[i + 1].g = b.g;
-    bl.splice(i,1);
+    bl.splice(i,1);S.draft.act = -1;
     if(!bl.length) bl.push({t:'',g:'verse'});
     partsFromBlocks(S.draft);S.draft.dirty = true;
   },
-  'split-all':function(d){S.draft.parts.forEach(function(p){if(p.text.trim()) splitPart(p,+d.v);});textFromParts(S.draft);S.draft.dirty = true;toast('Разбито по ' + d.v + ' строки на слайд');},
+  'split-all':function(d){S.draft.parts.forEach(function(p){if(p.text.trim()) splitPart(p,+d.v);});textFromParts(S.draft);S.draft.act = -1;S.draft.dirty = true;toast('Разбито по ' + d.v + ' строки на слайд');},
   'o-del':function(d){S.draft.order.splice(+d.i,1);S.draft.dirty = true;},
   'o-add':function(d){S.draft.order.push(d.id);S.draft.dirty = true;},
   'export':function(){if(S.sel && S.sel.length) openExport(S.sel,{fromSel:true});},
@@ -1993,7 +2025,7 @@ app.addEventListener('input',function(e){
   if(t.dataset.tt){
     snap('tt' + t.dataset.tt);
     S.draft.bl[+t.dataset.tt].tr = t.value;partsFromBlocks(S.draft);S.draft.dirty = true;
-    t.rows = Math.max(2,t.value.split('\n').length);
+    fit(t);
     return;
   }
   if(t.dataset.bt){
@@ -2007,14 +2039,15 @@ app.addEventListener('input',function(e){
       if(!nb.length) nb = [{t:'',g:dd.bl[bi].g}];
       if(atEnd && !pasted) nb.push({t:'',g:'verse'});
       Array.prototype.splice.apply(dd.bl,[bi,1].concat(nb));
+      dd.act = pasted ? bi + nb.length - 1 : Math.min(bi + 1,bi + nb.length - 1);
       partsFromBlocks(dd);render();
-      var nf = document.getElementById('bt-' + (pasted ? bi + nb.length - 1 : Math.min(bi + 1,bi + nb.length - 1)));
+      var nf = document.getElementById('bt-' + dd.act);
       if(nf){nf.focus();var pos = pasted ? nf.value.length : 0;try{nf.setSelectionRange(pos,pos);}catch(err){}}
       return;
     }
     dd.bl[bi].t = v;partsFromBlocks(dd);
     document.getElementById('ord-box').innerHTML = ordHTML(dd);
-    t.rows = Math.max(2,v.split('\n').length);
+    fit(t);
     return;
   }
   if(t.dataset.f === 'name'){
@@ -2030,6 +2063,13 @@ app.addEventListener('change',function(e){
   if(t.id === 'imp-per' && S.sheet){S.sheet.per = +t.value;return;}
   if(t.dataset.dup && S.sheet){S.sheet.items[+t.dataset.dup].choice = t.value;var id = t.id;render();var f2 = document.getElementById(id);if(f2) f2.focus();}
 });
+app.addEventListener('focusin',function(e){
+  var t = e.target, i = t.dataset && (t.dataset.bt || t.dataset.tt);
+  if(!S.draft || S.screen !== 'edit') return;
+  if(i) setAct(+i);else if(t.id === 'f-name') setAct(-1);
+});
+window.addEventListener('resize',fitAll);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll);
 app.addEventListener('submit',function(e){e.preventDefault();});
 document.addEventListener('keydown',function(e){
   if(!ready || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -2051,7 +2091,7 @@ app.addEventListener('keydown',function(e){
     snap();
     a.t = a.t + (a.t && b.t ? '\n' : '') + b.t;
     a.tr = [a.tr,b.tr].filter(Boolean).join('\n');
-    bl.splice(i,1);partsFromBlocks(S.draft);S.draft.dirty = true;render();persistSoon();
+    bl.splice(i,1);S.draft.act = i - 1;partsFromBlocks(S.draft);S.draft.dirty = true;render();persistSoon();
     var mf = document.getElementById('bt-' + (i - 1));
     if(mf){mf.focus();try{mf.setSelectionRange(pos,pos);}catch(err){}}
     return;
